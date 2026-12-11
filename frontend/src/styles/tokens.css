@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Foundation — Deep Midnight Navy & Velvety Plum */
+  --pb-bg: #080a16;
+  --pb-bg-plum: #130d22;
+  --pb-surface: #151126;
+  --pb-surface-2: #1e1836;
+  --pb-surface-3: #282046;
+  --pb-border: rgba(204, 170, 232, 0.13);
+  --pb-border-hover: rgba(217, 98, 128, 0.36);
+
+  /* Brand & Accents — Muted Rose, Mauve, Champagne & Botanical Teal */
+  --pb-rose: #d96280;
+  --pb-rose-deep: #a93b5c;
+  --pb-rose-soft: rgba(217, 98, 128, 0.14);
+  --pb-mauve: #b485d8;
+  --pb-champagne: #e8b878;
+  --pb-teal: #5cc6b3;
+  --pb-sage: #73b87e;
+
+  /* Typography */
+  --pb-text: #f4eef8;
+  --pb-text-secondary: #c0aed0;
+  --pb-text-muted: #86729c;
+
+  /* Cycle Phase Signature Accents */
+  --pb-phase-menstrual: #c04070;
+  --pb-phase-follicular: #6aaa5e;
+  --pb-phase-ovulation: #d4a843;
+  --pb-phase-luteal: #7a5caa;
+
+  /* Font Stacks */
+  --pb-font-serif: "Cormorant Garamond", Georgia, serif;
+  --pb-font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(680px circle at 92% 4%, rgba(217, 98, 128, 0.1), transparent 58%),
+    radial-gradient(620px circle at 6% 92%, rgba(122, 92, 170, 0.12), transparent 60%),
+    linear-gradient(155deg, var(--pb-bg) 0%, var(--pb-bg-plum) 100%);
+  background-attachment: fixed;
+  color: var(--pb-text);
+  font-family: var(--pb-font-sans);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: var(--pb-font-serif);
+}
+
+.pb-card {
+  background: linear-gradient(160deg, rgba(26, 20, 44, 0.92), rgba(18, 14, 32, 0.94));
+  border: 1px solid var(--pb-border);
+  border-radius: 1.25rem;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 36px rgba(4, 4, 14, 0.34);
+}
+
+.pb-card-subtle {
+  background: rgba(30, 24, 54, 0.62);
+  border: 1px solid var(--pb-border);
+  border-radius: 1rem;
+}
+
+.pb-input {
+  width: 100%;
+  background: rgba(15, 12, 28, 0.88);
+  border: 1px solid var(--pb-border);
+  border-radius: 0.875rem;
+  padding: 0.72rem 0.95rem;
+  color: var(--pb-text);
+  font-size: 0.875rem;
+  font-family: var(--pb-font-sans);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pb-input:focus {
+  border-color: var(--pb-rose);
+  box-shadow: 0 0 0 3px rgba(217, 98, 128, 0.16);
+}
+
+.pb-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, var(--pb-rose), var(--pb-rose-deep));
+  color: #fff;
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.72rem 1.35rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.18s ease, opacity 0.18s ease;
+}
+
+.pb-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.pb-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.pb-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pb-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--pb-text);
+  font-weight: 500;
+  font-size: 0.85rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 9999px;
+  border: 1px solid var(--pb-border);
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.pb-btn-secondary:hover:not(:disabled) {
+  background: rgba(217, 98, 128, 0.1);
+  border-color: var(--pb-border-hover);
+}
+
+/* Phase Hero Banner Gradients */
+.pb-phase-menstrual {
+  background: linear-gradient(135deg, rgba(72, 22, 46, 0.94), rgba(108, 34, 62, 0.88));
+  border-color: rgba(192, 64, 112, 0.42);
+}
+
+.pb-phase-follicular {
+  background: linear-gradient(135deg, rgba(20, 48, 34, 0.94), rgba(34, 72, 48, 0.86));
+  border-color: rgba(106, 170, 94, 0.42);
+}
+
+.pb-phase-ovulation {
+  background: linear-gradient(135deg, rgba(64, 48, 18, 0.94), rgba(96, 72, 26, 0.86));
+  border-color: rgba(212, 168, 67, 0.42);
+}
+
+.pb-phase-luteal {
+  background: linear-gradient(135deg, rgba(35, 24, 68, 0.94), rgba(58, 38, 102, 0.88));
+  border-color: rgba(122, 92, 170, 0.45);
+}
+
+/* Custom Range Slider */
+input[type="range"].pb-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--pb-rose), var(--pb-mauve), var(--pb-teal));
+  outline: none;
+}
+
+input[type="range"].pb-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2.5px solid var(--pb-rose);
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* Subtle Entrance & Pulse Animations */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pb-animate-in {
+  animation: fadeUp 0.3s ease-out both;
+}
+
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.pb-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--pb-rose);
+  animation: pulseDot 1.15s ease-in-out infinite;
+}
+
+.pb-dot:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.pb-dot:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+/* Subtle Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(180, 133, 216, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 98, 128, 0.42);
+}

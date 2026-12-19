@@ -243,6 +243,126 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // 1b. Revalidate authentication whenever a frozen page is restored from browser bfcache.
+  useEffect(() => {
+    let mounted = true;
+    let requestSeq = 0;
+    let failsafeTimer: number | null = null;
+
+    const clearFailsafe = () => {
+      if (failsafeTimer !== null) {
+        window.clearTimeout(failsafeTimer);
+        failsafeTimer = null;
+      }
+    };
+
+    const clearAuthState = () => {
+      setActiveAccessToken(null);
+      wasAuthenticatedRef.current = false;
+      manualSignOutRef.current = false;
+      setUser(null);
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || !mounted) return;
+
+      const seq = ++requestSeq;
+      clearFailsafe();
+      // Immediately drop any frozen in-memory bearer token so stale credentials cannot be reused.
+      setActiveAccessToken(null);
+
+      if (supabase) {
+        // Mask cached protected views until Supabase session revalidation resolves.
+        setLoading(true);
+        failsafeTimer = window.setTimeout(() => {
+          if (mounted && seq === requestSeq) {
+            clearAuthState();
+            setLoading(false);
+          }
+        }, 6000);
+
+        supabase.auth
+          .getSession()
+          .then(({ data, error }) => {
+            if (!mounted || seq !== requestSeq) return;
+            if (error || !data.session?.user) {
+              clearAuthState();
+              return;
+            }
+            setActiveAccessToken(data.session.access_token);
+            wasAuthenticatedRef.current = true;
+            manualSignOutRef.current = false;
+            setUser(extractAuthUser(data.session.user));
+          })
+          .catch(() => {
+            if (!mounted || seq !== requestSeq) return;
+            clearAuthState();
+          })
+          .finally(() => {
+            if (seq === requestSeq) {
+              clearFailsafe();
+              if (mounted) setLoading(false);
+            }
+          });
+        return;
+      }
+
+      // Local JWT mode: synchronously check storage first so signed-out views unmount immediately.
+      let savedToken: string | null = null;
+      try {
+        savedToken = localStorage.getItem(LOCAL_TOKEN_STORAGE_KEY);
+      } catch {
+        savedToken = null;
+      }
+
+      if (!savedToken) {
+        clearAuthState();
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      failsafeTimer = window.setTimeout(() => {
+        if (mounted && seq === requestSeq) {
+          clearAuthState();
+          setLoading(false);
+        }
+      }, 6000);
+
+      fetchLocalMe(savedToken)
+        .then((me) => {
+          if (!mounted || seq !== requestSeq) return;
+          setActiveAccessToken(savedToken);
+          wasAuthenticatedRef.current = true;
+          manualSignOutRef.current = false;
+          setUser({ id: me.user_id, email: me.email, fullName: me.full_name });
+        })
+        .catch(() => {
+          if (!mounted || seq !== requestSeq) return;
+          try {
+            localStorage.removeItem(LOCAL_TOKEN_STORAGE_KEY);
+          } catch {
+            // Ignore storage errors
+          }
+          clearAuthState();
+        })
+        .finally(() => {
+          if (seq === requestSeq) {
+            clearFailsafe();
+            if (mounted) setLoading(false);
+          }
+        });
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      mounted = false;
+      requestSeq += 1;
+      clearFailsafe();
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, []);
+
   // 2. Non-blocking background profile hydration & pending onboarding after sign-in.
   useEffect(() => {
     if (!supabase || !user?.id) return;

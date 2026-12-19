@@ -117,8 +117,10 @@ def test_sess_003_relogin_after_expiry_clears_notice(driver, settings, data_mana
             "if (window.__pbOrigFetch) { window.fetch = window.__pbOrigFetch; delete window.__pbOrigFetch; }"
         )
     login.login(email, password, expect_success=True)
+    assert not login.is_visible(login.SESSION_NOTICE, timeout=1)
+    ProfilePage(driver, settings).wait_loaded()
     dash = DashboardPage(driver, settings)
-    dash.wait_loaded()
+    dash.open()
     assert dash.is_visible(dash.PAGE_HEADING)
 
 

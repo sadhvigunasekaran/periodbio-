@@ -256,6 +256,7 @@ def _render_common_header(payload: dict[str, Any], subtitle: str) -> str:
     metrics = payload.get("metrics", {})
     deploy_status = dv.get("status", "NOT_RUN")
     gate_ok = payload.get("gate", {}).get("passed", False)
+    exec_mode = payload.get("execution_mode", "LIVE_DEPLOYMENT")
     browser_cnt = int(metrics.get("browser_tests_registered", 0))
     api_cnt = int(metrics.get("api_tests_registered", 0))
     return (
@@ -263,14 +264,16 @@ def _render_common_header(payload: dict[str, Any], subtitle: str) -> str:
         "<div>"
         f"<h1>Period<span>Bio</span> — {_esc(subtitle)}</h1>"
         "<div class='meta'>"
+        f"<span>Execution Mode: <strong>{_esc(exec_mode)}</strong></span>"
         f"<span>Run ID: <strong>{_esc(payload.get('run_id'))}</strong></span>"
-        f"<span>Deployment URL: <strong>{_esc(payload.get('deployment_url'))}</strong></span>"
+        f"<span>Target URL: <strong>{_esc(payload.get('deployment_url'))}</strong></span>"
         f"<span>Suite Composition: <strong>{browser_cnt} Browser (Selenium) · {api_cnt} API (HTTP)</strong></span>"
         f"<span>Timestamp (UTC): <strong>{_esc(payload.get('execution_timestamp_utc'))}</strong></span>"
         f"<span>Duration: <strong>{payload.get('execution_duration_seconds', 0):.2f}s</strong></span>"
         "</div></div>"
         "<div style='display:flex;flex-direction:column;gap:6px;align-items:flex-end'>"
-        f"<div>Deployment: {_status_badge(deploy_status)}</div>"
+        f"<div>Mode: <span class='badge badge-api'>{_esc(exec_mode)}</span></div>"
+        f"<div>Pre-Flight Check: {_status_badge(deploy_status)}</div>"
         f"<div>Quality Gate: {_status_badge('PASS' if gate_ok else 'FAIL')}</div>"
         "</div></header>"
     )

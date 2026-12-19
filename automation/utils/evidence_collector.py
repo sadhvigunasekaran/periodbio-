@@ -311,6 +311,7 @@ class EvidenceCollector:
         current_history_entry = {
             "run_id": self.settings.run_id,
             "timestamp_utc": self.finished_at.isoformat(),
+            "execution_mode": self.settings.execution_mode,
             "deployment_url": self.settings.base_url or "(not configured)",
             "deployment_status": self.deployment_verification.get("status", "NOT_RUN"),
             "total_registered": total_registered,
@@ -348,9 +349,11 @@ class EvidenceCollector:
 
         return {
             "project": "PeriodBio",
+            "execution_mode": self.settings.execution_mode,
             "run_id": self.settings.run_id,
             "deployment_url": self.settings.base_url or "(not configured)",
             "api_base_url": self.settings.api_base_url or "(not configured)",
+            "mock_ai_url": self.settings.mock_ai_url or "(none)",
             "execution_timestamp_utc": self.finished_at.isoformat(),
             "started_at_utc": self.started_at.isoformat(),
             "wall_duration_seconds": wall_duration,

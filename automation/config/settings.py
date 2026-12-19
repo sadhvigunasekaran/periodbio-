@@ -36,16 +36,28 @@ FORBIDDEN_HOSTS = frozenset(
 )
 
 FORBIDDEN_SUFFIXES = (".localhost", ".local", ".internal", ".test", ".invalid")
+PROTECTED_LOCAL_PORTS = frozenset({5173, 8000})
 
 
 class LiveUrlValidationError(ValueError):
     """Raised when a configured URL is missing, malformed, or targets a forbidden local host."""
 
 
-def validate_live_url(raw_url: str, *, label: str = "BASE_URL", allow_empty: bool = False) -> str:
+def validate_live_url(
+    raw_url: str,
+    *,
+    label: str = "BASE_URL",
+    allow_empty: bool = False,
+    allow_isolated_local: bool = False,
+) -> str:
     """Validate that a target URL points to a genuine remote live deployment.
 
-    Rejects localhost, loopback/private IPs, non-HTTP(S) schemes, and preview/local suffixes.
+    By default (`allow_isolated_local=False`), rejects localhost, loopback/private IPs,
+    non-HTTP(S) schemes, and preview/local suffixes.
+
+    When `allow_isolated_local=True` (explicit ALLOW_ISOLATED_LOCAL_E2E=true opt-in),
+    permits ONLY loopback `127.0.0.1` or `localhost` on an explicit non-protected port
+    (strictly forbidding protected ports 5173 and 8000).
     """
     cleaned = (raw_url or "").strip()
     if not cleaned:
@@ -64,6 +76,19 @@ def validate_live_url(raw_url: str, *, label: str = "BASE_URL", allow_empty: boo
     hostname = (parsed.hostname or "").strip().lower()
     if not hostname:
         raise LiveUrlValidationError(f"{label} is missing a valid hostname (received: {cleaned!r}).")
+
+    if allow_isolated_local and hostname in {"127.0.0.1", "localhost"}:
+        port = parsed.port
+        if port is None:
+            raise LiveUrlValidationError(
+                f"{label} must specify an explicit isolated port in isolated local E2E mode (received: {cleaned!r})."
+            )
+        if port in PROTECTED_LOCAL_PORTS:
+            raise LiveUrlValidationError(
+                f"{label} targets protected port {port} ({cleaned!r}). "
+                "Ports 5173 and 8000 are reserved for existing services and forbidden in isolated local E2E mode."
+            )
+        return cleaned.rstrip("/")
 
     if hostname in FORBIDDEN_HOSTS or any(hostname.endswith(sfx) for sfx in FORBIDDEN_SUFFIXES):
         raise LiveUrlValidationError(
@@ -139,10 +164,23 @@ class AutomationSettings:
     history_json_path: Path | None
     run_id: str
 
+    allow_isolated_local_e2e: bool = False
+    raw_mock_ai_url: str = ""
+    mock_ai_url: str = ""
+    mock_ai_url_error: str | None = None
+
     # Viewport presets
     desktop_viewport: tuple[int, int] = (1440, 900)
     tablet_viewport: tuple[int, int] = (768, 1024)
     mobile_viewport: tuple[int, int] = (390, 844)
+
+    @property
+    def execution_mode(self) -> str:
+        if self.allow_isolated_local_e2e:
+            if self.mock_ai_url:
+                return "ISOLATED_LOCAL_SQLITE (MOCK_AI)"
+            return "ISOLATED_LOCAL_SQLITE"
+        return "LIVE_DEPLOYMENT"
 
     @property
     def is_live_url_valid(self) -> bool:
@@ -199,13 +237,20 @@ class AutomationSettings:
 
 def load_settings() -> AutomationSettings:
     """Load settings from environment variables without crashing on missing live URL."""
+    allow_isolated_local = _env_bool("ALLOW_ISOLATED_LOCAL_E2E", False)
     raw_base = os.getenv("BASE_URL", "").strip()
     raw_api = os.getenv("API_BASE_URL", "").strip()
+    raw_mock_ai = os.getenv("MOCK_AI_URL", "").strip()
 
     base_url = ""
     base_err: str | None = None
     try:
-        base_url = validate_live_url(raw_base, label="BASE_URL", allow_empty=False)
+        base_url = validate_live_url(
+            raw_base,
+            label="BASE_URL",
+            allow_empty=False,
+            allow_isolated_local=allow_isolated_local,
+        )
     except LiveUrlValidationError as exc:
         base_err = str(exc)
 
@@ -213,9 +258,30 @@ def load_settings() -> AutomationSettings:
     api_err: str | None = None
     if raw_api:
         try:
-            api_url = validate_live_url(raw_api, label="API_BASE_URL", allow_empty=True)
+            api_url = validate_live_url(
+                raw_api,
+                label="API_BASE_URL",
+                allow_empty=True,
+                allow_isolated_local=allow_isolated_local,
+            )
         except LiveUrlValidationError as exc:
             api_err = str(exc)
+
+    mock_ai_url = ""
+    mock_ai_err: str | None = None
+    if raw_mock_ai:
+        if not allow_isolated_local:
+            mock_ai_err = "MOCK_AI_URL is only permitted when ALLOW_ISOLATED_LOCAL_E2E=true."
+        else:
+            try:
+                mock_ai_url = validate_live_url(
+                    raw_mock_ai,
+                    label="MOCK_AI_URL",
+                    allow_empty=True,
+                    allow_isolated_local=True,
+                )
+            except LiveUrlValidationError as exc:
+                mock_ai_err = str(exc)
 
     report_dir_raw = os.getenv("REPORT_OUTPUT_DIR", "").strip()
     report_root = Path(report_dir_raw) if report_dir_raw else (REPO_ROOT / "Test Results")
@@ -258,4 +324,8 @@ def load_settings() -> AutomationSettings:
         report_root=report_root,
         history_json_path=history_path,
         run_id=default_run_id,
+        allow_isolated_local_e2e=allow_isolated_local,
+        raw_mock_ai_url=raw_mock_ai,
+        mock_ai_url=mock_ai_url,
+        mock_ai_url_error=mock_ai_err,
     )

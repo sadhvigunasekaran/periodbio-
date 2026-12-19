@@ -168,19 +168,29 @@ def verify_live_deployment(
                 f"{asset_kind} asset loading failed: {failed_assets[0]}",
             )
 
-    # 4. Backend /health connectivity check (if API_BASE_URL configured)
+    # 4. Backend /health connectivity & isolated SQLite + Mock AI proof
+    if settings.allow_isolated_local_e2e and not settings.api_base_url:
+        msg = "Isolated local E2E requires API_BASE_URL to verify db_backend='sqlite' before Selenium runs."
+        checks.append(_check_entry("Backend /health connectivity", False, msg))
+        return _fail_result(settings, checks, msg)
+
+    if settings.mock_ai_url_error:
+        checks.append(_check_entry("Mock AI endpoint guard", False, settings.mock_ai_url_error))
+        return _fail_result(settings, checks, settings.mock_ai_url_error)
+
     if settings.api_base_url:
         t_api = time.perf_counter()
         health_url = f"{settings.api_base_url}/health"
         try:
             h_resp = requests.get(health_url, timeout=settings.api_timeout_seconds)
             ms = int((time.perf_counter() - t_api) * 1000)
-            ok_health = h_resp.status_code == 200 and h_resp.json().get("status") == "ok"
+            h_json = h_resp.json() if h_resp.status_code == 200 else {}
+            ok_health = h_resp.status_code == 200 and h_json.get("status") == "ok"
             checks.append(
                 _check_entry(
                     "Backend /health connectivity",
                     ok_health,
-                    f"{health_url} -> HTTP {h_resp.status_code}",
+                    f"{health_url} -> HTTP {h_resp.status_code} (db_backend={h_json.get('db_backend')}, biopulse_configured={h_json.get('biopulse_configured')})",
                     ms,
                 )
             )
@@ -190,6 +200,116 @@ def verify_live_deployment(
                     checks,
                     f"Backend health check failed at {health_url} (HTTP {h_resp.status_code}).",
                 )
+
+            if settings.allow_isolated_local_e2e:
+                db_backend = h_json.get("db_backend")
+                is_sqlite = db_backend == "sqlite"
+                checks.append(
+                    _check_entry(
+                        "Isolated SQLite backend enforcement",
+                        is_sqlite,
+                        f"Backend reported db_backend={db_backend!r} (required: 'sqlite').",
+                    )
+                )
+                if not is_sqlite:
+                    return _fail_result(
+                        settings,
+                        checks,
+                        f"Refusing isolated local E2E: backend reported db_backend={db_backend!r} instead of 'sqlite'.",
+                    )
+
+                # Verify mock AI server and prove backend routes BioPulse requests to MOCK_AI_URL (never real Groq)
+                if settings.mock_ai_url or settings.biopulse_ai_live_enabled:
+                    if not settings.mock_ai_url:
+                        msg = (
+                            "BIOPULSE_AI_LIVE_ENABLED=true in isolated local mode requires MOCK_AI_URL "
+                            "to guarantee zero calls reach real api.groq.com."
+                        )
+                        checks.append(_check_entry("Mock AI provider verification", False, msg))
+                        return _fail_result(settings, checks, msg)
+
+                    t_mock = time.perf_counter()
+                    mock_health_resp = requests.get(
+                        f"{settings.mock_ai_url}/health",
+                        timeout=settings.api_timeout_seconds,
+                    )
+                    mock_ms = int((time.perf_counter() - t_mock) * 1000)
+                    mock_json = mock_health_resp.json() if mock_health_resp.status_code == 200 else {}
+                    mock_ok = (
+                        mock_health_resp.status_code == 200
+                        and mock_json.get("mock_ai") is True
+                        and mock_json.get("provider") == "local_mock_groq"
+                    )
+                    checks.append(
+                        _check_entry(
+                            "Mock AI endpoint health",
+                            mock_ok,
+                            f"{settings.mock_ai_url}/health -> HTTP {mock_health_resp.status_code} (provider={mock_json.get('provider')})",
+                            mock_ms,
+                        )
+                    )
+                    if not mock_ok:
+                        return _fail_result(
+                            settings,
+                            checks,
+                            f"Local mock AI server health check failed at {settings.mock_ai_url}/health.",
+                        )
+
+                    if not h_json.get("biopulse_configured"):
+                        msg = "Backend reports biopulse_configured=false; configure backend GROQ_URL to local mock AI and dummy GROQ_API_KEY."
+                        checks.append(_check_entry("Mock AI backend routing proof", False, msg))
+                        return _fail_result(settings, checks, msg)
+
+                    if settings.has_primary_credentials:
+                        before_served = int(mock_json.get("requests_served", 0))
+                        t_probe = time.perf_counter()
+                        login_r = requests.post(
+                            f"{settings.api_base_url}/api/v1/auth/login",
+                            json={
+                                "email": settings.test_user_email,
+                                "password": settings.test_user_password,
+                            },
+                            timeout=settings.api_timeout_seconds,
+                        )
+                        if login_r.status_code != 200:
+                            msg = f"Isolated SQLite primary-account login probe failed (HTTP {login_r.status_code})."
+                            checks.append(_check_entry("Mock AI backend routing proof", False, msg))
+                            return _fail_result(settings, checks, msg)
+
+                        token = login_r.json().get("access_token", "")
+                        ai_r = requests.post(
+                            f"{settings.api_base_url}/api/v1/biopulse/daily-insight",
+                            headers={"Authorization": f"Bearer {token}"},
+                            timeout=settings.api_timeout_seconds,
+                        )
+                        stats_r = requests.get(
+                            f"{settings.mock_ai_url}/stats",
+                            timeout=settings.api_timeout_seconds,
+                        )
+                        probe_ms = int((time.perf_counter() - t_probe) * 1000)
+                        ai_json = ai_r.json() if ai_r.status_code == 200 else {}
+                        after_served = int(stats_r.json().get("requests_served", 0)) if stats_r.status_code == 200 else before_served
+                        routed_to_mock = (
+                            ai_r.status_code == 200
+                            and ai_json.get("ok") is True
+                            and ai_json.get("fallback_used") is False
+                            and after_served > before_served
+                        )
+                        checks.append(
+                            _check_entry(
+                                "Mock AI backend routing proof",
+                                routed_to_mock,
+                                f"BioPulse probe HTTP {ai_r.status_code}, ok={ai_json.get('ok')}, "
+                                f"fallback_used={ai_json.get('fallback_used')}, mock requests_served {before_served} -> {after_served}",
+                                probe_ms,
+                            )
+                        )
+                        if not routed_to_mock:
+                            return _fail_result(
+                                settings,
+                                checks,
+                                "Backend BioPulse probe did NOT hit local mock AI server; aborting to guarantee zero real Groq calls.",
+                            )
         except Exception as exc:
             checks.append(
                 _check_entry("Backend /health connectivity", False, f"{health_url} -> {exc}")

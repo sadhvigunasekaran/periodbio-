@@ -51,8 +51,8 @@ class BioPulsePage(BasePage):
 
     def delete_conversation_by_title_fragment(self, fragment: str) -> bool:
         xpath = (
-            f"//main//aside//div[.//button[contains(., '{fragment}')]]"
-            "//button[@aria-label='Delete conversation']"
+            f"//main//aside//button[contains(., '{fragment}')]"
+            "/following-sibling::button[@aria-label='Delete conversation']"
         )
         btns = self.driver.find_elements(By.XPATH, xpath)
         if not btns:

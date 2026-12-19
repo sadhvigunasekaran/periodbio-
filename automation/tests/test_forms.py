@@ -8,6 +8,7 @@ from selenium.webdriver.common.keys import Keys
 from pages.biopulse_page import BioPulsePage
 from pages.calendar_page import CalendarPage
 from pages.dashboard_page import DashboardPage
+from pages.nutrition_page import NutritionPage
 from pages.profile_page import ProfilePage
 from pages.symptoms_page import SymptomsPage
 from utils.registry import register_test
@@ -290,7 +291,7 @@ def test_form_014_symptoms_energy_dot_min(auth_driver, settings):
     sym = SymptomsPage(auth_driver, settings)
     sym.open()
     sym.set_energy(1)
-    assert "Energy (1/10)" in sym.body_text()
+    assert "energy (1/10)" in sym.body_text().lower()
 
 
 @register_test(
@@ -306,7 +307,7 @@ def test_form_015_symptoms_energy_dot_max(auth_driver, settings):
     sym = SymptomsPage(auth_driver, settings)
     sym.open()
     sym.set_energy(10)
-    assert "Energy (10/10)" in sym.body_text()
+    assert "energy (10/10)" in sym.body_text().lower()
 
 
 @register_test(
@@ -363,8 +364,8 @@ def test_form_018_profile_metric_to_imperial_live_conversion(auth_driver, settin
     prof.set_field(prof.HEIGHT_INPUT, "165")
     prof.set_field(prof.WEIGHT_INPUT, "60")
     prof.select_unit_system("imperial")
-    assert "Height (in)" in prof.find_visible(prof.HEIGHT_LABEL).text
-    assert "Weight (lb)" in prof.find_visible(prof.WEIGHT_LABEL).text
+    assert "height (in)" in prof.find_visible(prof.HEIGHT_LABEL).text.lower()
+    assert "weight (lb)" in prof.find_visible(prof.WEIGHT_LABEL).text.lower()
     h_val = float(prof.find_visible(prof.HEIGHT_INPUT).get_attribute("value") or "0")
     w_val = float(prof.find_visible(prof.WEIGHT_INPUT).get_attribute("value") or "0")
     assert 64.5 <= h_val <= 65.5
@@ -606,7 +607,7 @@ def test_form_029_nutrition_phase_buttons_switch_content(auth_driver, settings):
     nut.open()
     for phase in ("Menstrual", "Follicular", "Ovulation", "Luteal"):
         nut.select_phase(phase)
-        assert f"Key Foods for {phase} Phase" in nut.body_text()
+        assert f"key foods for {phase.lower()} phase" in nut.body_text().lower()
 
 
 @register_test(

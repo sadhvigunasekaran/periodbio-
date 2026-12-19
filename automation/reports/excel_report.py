@@ -238,8 +238,9 @@ def generate_master_excel_report(payload: dict[str, Any], settings: AutomationSe
     _style_header(ws5, ["Metric", "Value"], row=1)
     summary_rows = [
         ("Project", payload.get("project", "PeriodBio")),
+        ("Execution Mode", payload.get("execution_mode", "LIVE_DEPLOYMENT")),
         ("Run ID", payload.get("run_id", "")),
-        ("Deployment URL", payload.get("deployment_url", "")),
+        ("Target URL", payload.get("deployment_url", "")),
         ("Deployment Verification Status", payload.get("deployment_verification", {}).get("status", "NOT_RUN")),
         ("Execution Timestamp (UTC)", payload.get("execution_timestamp_utc", "")),
         ("Total Registered Tests", int(metrics.get("total_registered", 0))),
@@ -267,7 +268,7 @@ def generate_master_excel_report(payload: dict[str, Any], settings: AutomationSe
         elif "Duration" in k:
             c2.number_format = '0.000"s"'
 
-    # Module-wise metrics table starting at row 21 (2 blank rows after summary_rows ending at row 18)
+    # Module-wise metrics table starting after summary_rows
     mod_start = len(summary_rows) + 4
     _style_header(
         ws5,
@@ -321,11 +322,11 @@ def generate_master_excel_report(payload: dict[str, Any], settings: AutomationSe
             if c_idx == 9:
                 cell.number_format = "0.00%"
 
-    # Embedded Pie Chart (Passed..Not Executed: rows 11..15) & Bar Chart (Module Breakdown)
+    # Embedded Pie Chart (Passed..Not Executed: rows 12..16) & Bar Chart (Module Breakdown)
     pie = PieChart()
     pie.title = "Execution Outcome Breakdown"
-    pie_data = Reference(ws5, min_col=2, min_row=11, max_row=15)
-    pie_cats = Reference(ws5, min_col=1, min_row=11, max_row=15)
+    pie_data = Reference(ws5, min_col=2, min_row=12, max_row=16)
+    pie_cats = Reference(ws5, min_col=1, min_row=12, max_row=16)
     pie.add_data(pie_data, titles_from_data=False)
     pie.set_categories(pie_cats)
     pie.width = 14

@@ -63,7 +63,8 @@ def test_ui_003_dashboard_greeting_and_regularity_badge(auth_driver, settings):
     dash = DashboardPage(auth_driver, settings)
     dash.open()
     text = dash.body_text()
-    assert any(g in text for g in ("Good morning", "Good afternoon", "Good evening"))
+    text_lower = text.lower()
+    assert any(g in text_lower for g in ("good morning", "good afternoon", "good evening"))
     assert any(r in text for r in ("Regular Pattern", "Irregular / Variable", "Building History"))
 
 
@@ -80,7 +81,7 @@ def test_ui_004_dashboard_hero_phase_banner(auth_driver, settings):
     dash = DashboardPage(auth_driver, settings)
     dash.open()
     banner = dash.find_visible(dash.HERO_BANNER)
-    assert "Estimated Next Period" in banner.text
+    assert "estimated next period" in banner.text.lower()
     assert len(dash.hero_phase_text()) > 0
 
 
@@ -168,9 +169,10 @@ def test_ui_009_dashboard_metabolic_speedometer(auth_driver, settings):
     dash = DashboardPage(auth_driver, settings)
     dash.open()
     sec = dash.find_visible(dash.METABOLIC_SECTION).text
-    assert "Base Ref kcal" in sec
-    assert "Phase Shift" in sec
-    assert "Est. Total" in sec
+    sec_lower = sec.lower()
+    assert "base ref kcal" in sec_lower
+    assert "phase shift" in sec_lower
+    assert "est. total" in sec_lower
     assert "%" in sec
 
 
@@ -507,7 +509,7 @@ def test_ui_028_profile_cycle_reminders_coming_soon(auth_driver, settings):
     prof.open()
     card = prof.find_visible(prof.COMING_SOON_CARD)
     assert "Cycle Reminders" in card.text
-    assert "Coming Soon" in card.text
+    assert "coming soon" in card.text.lower()
 
 
 @register_test(

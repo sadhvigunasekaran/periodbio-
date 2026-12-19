@@ -86,6 +86,9 @@ def pytest_configure(config: pytest.Config) -> None:
     config._pb_logger, _ = configure_run_logger(settings)  # type: ignore[attr-defined]
 
     if not _is_xdist_worker(config):
+        # Share the controller's run_id with xdist worker subprocesses so all workers
+        # read the same deployment_verification.json and write to the same partials dir.
+        os.environ.setdefault("AUTOMATION_RUN_ID", settings.run_id)
         # Controller runs pre-flight live deployment verification once
         if not settings.is_live_url_valid:
             dv = {

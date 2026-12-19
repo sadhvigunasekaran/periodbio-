@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PeriodBio Baseline Load Test Report — LOAD-20261219-183224</title>
+<style>
+  :root { --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --ok:#059669; --warn:#d97706; --err:#dc2626; --brand:#be185d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5; }
+  .wrap { max-width:1180px; margin:0 auto; padding:28px 20px 48px; }
+  header { background:linear-gradient(135deg,#831843,#be185d); color:#fff; border-radius:14px; padding:24px 28px; margin-bottom:22px; }
+  header h1 { margin:0 0 6px; font-size:24px; }
+  .pill { display:inline-block; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; margin-right:8px; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 2px rgba(15,23,42,0.04); }
+  .kpi-label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .kpi-val { font-size:26px; font-weight:700; margin-top:4px; }
+  .kpi-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+  h2 { font-size:17px; margin:0 0 12px; }
+  .section { margin-bottom:20px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; font-weight:600; font-size:12px; color:#334155; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .ok { color:var(--ok); font-weight:600; }
+  .warn { color:var(--warn); font-weight:600; }
+  .err { color:var(--err); font-weight:600; }
+  .sub { font-size:11px; color:var(--muted); }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; background:#f1f5f9; }
+  .badge.ok { background:#d1fae5; color:#065f46; }
+  .badge.warn { background:#fef3c7; color:#92400e; }
+  .badge.err { background:#fee2e2; color:#991b1b; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--muted); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:middle; }
+  code { background:#f1f5f9; padding:2px 5px; border-radius:4px; font-size:12px; }
+  ul { margin:6px 0 0; padding-left:20px; }
+  li { margin-bottom:6px; font-size:13.5px; }
+  .two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:860px) { .two-col { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>PeriodBio — Baseline Load Test Report</h1>
+    <div>
+      <span class="pill">Mode: ISOLATED_LOCAL_SQLITE (MOCK_AI)</span>
+      <span class="pill">Run ID: LOAD-20261219-183224</span>
+      <span class="pill">100 Virtual Users</span>
+      <span class="pill">60s Target (60.00s Actual)</span>
+      <span class="pill">Rate Limits: Default Enabled (No XFF Spoofing)</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="kpi-label">Total Requests</div>
+      <div class="kpi-val">5,982</div>
+      <div class="kpi-sub">5,982 iterations completed</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Actual Throughput</div>
+      <div class="kpi-val">99.70 RPS</div>
+      <div class="kpi-sub">15.40 RPS HTTP 2xx</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Avg / p95 / Max Latency</div>
+      <div class="kpi-val">5.1 ms</div>
+      <div class="kpi-sub">p95: 13.4 ms | max: 120.0 ms</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">2xx Latency (Avg / p95)</div>
+      <div class="kpi-val">12.7 ms</div>
+      <div class="kpi-sub">p95: 37.5 ms | max: 120.0 ms</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Overall Non-2xx Rate</div>
+      <div class="kpi-val warn">84.55%</div>
+      <div class="kpi-sub">429 rate-limited: 5,036 (84.19%)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Non-429 Server/Net Errors</div>
+      <div class="kpi-val err">0.37%</div>
+      <div class="kpi-sub">5xx: 16 | Timeouts: 0 | Conn: 6</div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Requests Per Second Timeline (60-Second Window)</h2>
+    <svg viewBox="0 0 840 190" style="width:100%;height:auto;display:block;">
+      <line x1="42" y1="162.0" x2="824" y2="162.0" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="36" y="166.0" text-anchor="end" font-size="10" fill="#64748b">0</text><line x1="42" y1="89.0" x2="824" y2="89.0" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="36" y="93.0" text-anchor="end" font-size="10" fill="#64748b">52</text><line x1="42" y1="16.0" x2="824" y2="16.0" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="36" y="20.0" text-anchor="end" font-size="10" fill="#64748b">105</text>
+      <rect x="42.0" y="25.7" width="11.0" height="136.3" fill="#10b981"><title>Sec 1: 104 req (2xx=98, 429=0, err=6, p95=86.22ms)</title></rect><rect x="42.0" y="17.4" width="11.0" height="8.3" fill="#ef4444"><title>Sec 1: 104 req (2xx=98, 429=0, err=6, p95=86.22ms)</title></rect><text x="47.5" y="182" text-anchor="middle" font-size="10" fill="#64748b">1s</text><rect x="55.0" y="23.0" width="11.0" height="139.0" fill="#10b981"><title>Sec 2: 102 req (2xx=100, 429=0, err=2, p95=58.5ms)</title></rect><rect x="55.0" y="20.2" width="11.0" height="2.8" fill="#ef4444"><title>Sec 2: 102 req (2xx=100, 429=0, err=2, p95=58.5ms)</title></rect><rect x="68.1" y="25.7" width="11.0" height="136.3" fill="#10b981"><title>Sec 3: 104 req (2xx=98, 429=0, err=6, p95=31.99ms)</title></rect><rect x="68.1" y="17.4" width="11.0" height="8.3" fill="#ef4444"><title>Sec 3: 104 req (2xx=98, 429=0, err=6, p95=31.99ms)</title></rect><rect x="81.1" y="32.7" width="11.0" height="129.3" fill="#10b981"><title>Sec 4: 97 req (2xx=93, 429=0, err=4, p95=35.85ms)</title></rect><rect x="81.1" y="27.1" width="11.0" height="5.6" fill="#ef4444"><title>Sec 4: 97 req (2xx=93, 429=0, err=4, p95=35.85ms)</title></rect><rect x="94.1" y="27.1" width="11.0" height="134.9" fill="#10b981"><title>Sec 5: 101 req (2xx=97, 429=0, err=4, p95=47.54ms)</title></rect><rect x="94.1" y="21.6" width="11.0" height="5.6" fill="#ef4444"><title>Sec 5: 101 req (2xx=97, 429=0, err=4, p95=47.54ms)</title></rect><rect x="107.2" y="81.4" width="11.0" height="80.6" fill="#10b981"><title>Sec 6: 91 req (2xx=58, 429=33, err=0, p95=35.23ms)</title></rect><rect x="107.2" y="35.5" width="11.0" height="45.9" fill="#f59e0b"><title>Sec 6: 91 req (2xx=58, 429=33, err=0, p95=35.23ms)</title></rect><rect x="120.2" y="138.4" width="11.0" height="23.6" fill="#10b981"><title>Sec 7: 105 req (2xx=17, 429=88, err=0, p95=12.97ms)</title></rect><rect x="120.2" y="16.0" width="11.0" height="122.4" fill="#f59e0b"><title>Sec 7: 105 req (2xx=17, 429=88, err=0, p95=12.97ms)</title></rect><rect x="133.2" y="143.9" width="11.0" height="18.1" fill="#10b981"><title>Sec 8: 94 req (2xx=13, 429=81, err=0, p95=7.07ms)</title></rect><rect x="133.2" y="31.3" width="11.0" height="112.6" fill="#f59e0b"><title>Sec 8: 94 req (2xx=13, 429=81, err=0, p95=7.07ms)</title></rect><rect x="146.3" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 9: 98 req (2xx=8, 429=90, err=0, p95=10.58ms)</title></rect><rect x="146.3" y="25.7" width="11.0" height="125.1" fill="#f59e0b"><title>Sec 9: 98 req (2xx=8, 429=90, err=0, p95=10.58ms)</title></rect><rect x="159.3" y="141.1" width="11.0" height="20.9" fill="#10b981"><title>Sec 10: 105 req (2xx=15, 429=90, err=0, p95=7.25ms)</title></rect><rect x="159.3" y="16.0" width="11.0" height="125.1" fill="#f59e0b"><title>Sec 10: 105 req (2xx=15, 429=90, err=0, p95=7.25ms)</title></rect><text x="164.8" y="182" text-anchor="middle" font-size="10" fill="#64748b">10s</text><rect x="172.3" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 11: 101 req (2xx=8, 429=93, err=0, p95=6.91ms)</title></rect><rect x="172.3" y="21.6" width="11.0" height="129.3" fill="#f59e0b"><title>Sec 11: 101 req (2xx=8, 429=93, err=0, p95=6.91ms)</title></rect><rect x="185.4" y="142.5" width="11.0" height="19.5" fill="#10b981"><title>Sec 12: 100 req (2xx=14, 429=86, err=0, p95=7.1ms)</title></rect><rect x="185.4" y="23.0" width="11.0" height="119.6" fill="#f59e0b"><title>Sec 12: 100 req (2xx=14, 429=86, err=0, p95=7.1ms)</title></rect><rect x="198.4" y="143.9" width="11.0" height="18.1" fill="#10b981"><title>Sec 13: 91 req (2xx=13, 429=78, err=0, p95=8.97ms)</title></rect><rect x="198.4" y="35.5" width="11.0" height="108.5" fill="#f59e0b"><title>Sec 13: 91 req (2xx=13, 429=78, err=0, p95=8.97ms)</title></rect><rect x="211.4" y="141.1" width="11.0" height="20.9" fill="#10b981"><title>Sec 14: 103 req (2xx=15, 429=88, err=0, p95=5.86ms)</title></rect><rect x="211.4" y="18.8" width="11.0" height="122.4" fill="#f59e0b"><title>Sec 14: 103 req (2xx=15, 429=88, err=0, p95=5.86ms)</title></rect><rect x="224.5" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 15: 102 req (2xx=5, 429=97, err=0, p95=4.86ms)</title></rect><rect x="224.5" y="20.2" width="11.0" height="134.9" fill="#f59e0b"><title>Sec 15: 102 req (2xx=5, 429=97, err=0, p95=4.86ms)</title></rect><rect x="237.5" y="149.5" width="11.0" height="12.5" fill="#10b981"><title>Sec 16: 95 req (2xx=9, 429=86, err=0, p95=6.44ms)</title></rect><rect x="237.5" y="29.9" width="11.0" height="119.6" fill="#f59e0b"><title>Sec 16: 95 req (2xx=9, 429=86, err=0, p95=6.44ms)</title></rect><rect x="250.5" y="148.1" width="11.0" height="13.9" fill="#10b981"><title>Sec 17: 100 req (2xx=10, 429=90, err=0, p95=6.79ms)</title></rect><rect x="250.5" y="23.0" width="11.0" height="125.1" fill="#f59e0b"><title>Sec 17: 100 req (2xx=10, 429=90, err=0, p95=6.79ms)</title></rect><rect x="263.6" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 18: 101 req (2xx=8, 429=93, err=0, p95=25.36ms)</title></rect><rect x="263.6" y="21.6" width="11.0" height="129.3" fill="#f59e0b"><title>Sec 18: 101 req (2xx=8, 429=93, err=0, p95=25.36ms)</title></rect><rect x="276.6" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 19: 98 req (2xx=8, 429=90, err=0, p95=7.08ms)</title></rect><rect x="276.6" y="25.7" width="11.0" height="125.1" fill="#f59e0b"><title>Sec 19: 98 req (2xx=8, 429=90, err=0, p95=7.08ms)</title></rect><rect x="289.6" y="145.3" width="11.0" height="16.7" fill="#10b981"><title>Sec 20: 103 req (2xx=12, 429=91, err=0, p95=5.74ms)</title></rect><rect x="289.6" y="18.8" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 20: 103 req (2xx=12, 429=91, err=0, p95=5.74ms)</title></rect><text x="295.1" y="182" text-anchor="middle" font-size="10" fill="#64748b">20s</text><rect x="302.7" y="152.3" width="11.0" height="9.7" fill="#10b981"><title>Sec 21: 98 req (2xx=7, 429=91, err=0, p95=7.97ms)</title></rect><rect x="302.7" y="25.7" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 21: 98 req (2xx=7, 429=91, err=0, p95=7.97ms)</title></rect><rect x="315.7" y="148.1" width="11.0" height="13.9" fill="#10b981"><title>Sec 22: 97 req (2xx=10, 429=87, err=0, p95=5.6ms)</title></rect><rect x="315.7" y="27.1" width="11.0" height="121.0" fill="#f59e0b"><title>Sec 22: 97 req (2xx=10, 429=87, err=0, p95=5.6ms)</title></rect><rect x="328.7" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 23: 100 req (2xx=5, 429=95, err=0, p95=4.4ms)</title></rect><rect x="328.7" y="23.0" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 23: 100 req (2xx=5, 429=95, err=0, p95=4.4ms)</title></rect><rect x="341.8" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 24: 100 req (2xx=6, 429=94, err=0, p95=4.86ms)</title></rect><rect x="341.8" y="23.0" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 24: 100 req (2xx=6, 429=94, err=0, p95=4.86ms)</title></rect><rect x="354.8" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 25: 97 req (2xx=6, 429=91, err=0, p95=4.81ms)</title></rect><rect x="354.8" y="27.1" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 25: 97 req (2xx=6, 429=91, err=0, p95=4.81ms)</title></rect><rect x="367.8" y="146.7" width="11.0" height="15.3" fill="#10b981"><title>Sec 26: 100 req (2xx=11, 429=89, err=0, p95=5.07ms)</title></rect><rect x="367.8" y="23.0" width="11.0" height="123.8" fill="#f59e0b"><title>Sec 26: 100 req (2xx=11, 429=89, err=0, p95=5.07ms)</title></rect><rect x="380.9" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 27: 102 req (2xx=8, 429=94, err=0, p95=4.4ms)</title></rect><rect x="380.9" y="20.2" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 27: 102 req (2xx=8, 429=94, err=0, p95=4.4ms)</title></rect><rect x="393.9" y="149.5" width="11.0" height="12.5" fill="#10b981"><title>Sec 28: 104 req (2xx=9, 429=95, err=0, p95=5.47ms)</title></rect><rect x="393.9" y="17.4" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 28: 104 req (2xx=9, 429=95, err=0, p95=5.47ms)</title></rect><rect x="406.9" y="152.3" width="11.0" height="9.7" fill="#10b981"><title>Sec 29: 103 req (2xx=7, 429=96, err=0, p95=5.63ms)</title></rect><rect x="406.9" y="18.8" width="11.0" height="133.5" fill="#f59e0b"><title>Sec 29: 103 req (2xx=7, 429=96, err=0, p95=5.63ms)</title></rect><rect x="420.0" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 30: 97 req (2xx=6, 429=91, err=0, p95=6.3ms)</title></rect><rect x="420.0" y="27.1" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 30: 97 req (2xx=6, 429=91, err=0, p95=6.3ms)</title></rect><text x="425.5" y="182" text-anchor="middle" font-size="10" fill="#64748b">30s</text><rect x="433.0" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 31: 100 req (2xx=8, 429=92, err=0, p95=5.49ms)</title></rect><rect x="433.0" y="23.0" width="11.0" height="127.9" fill="#f59e0b"><title>Sec 31: 100 req (2xx=8, 429=92, err=0, p95=5.49ms)</title></rect><rect x="446.0" y="156.4" width="11.0" height="5.6" fill="#10b981"><title>Sec 32: 100 req (2xx=4, 429=96, err=0, p95=4.56ms)</title></rect><rect x="446.0" y="23.0" width="11.0" height="133.5" fill="#f59e0b"><title>Sec 32: 100 req (2xx=4, 429=96, err=0, p95=4.56ms)</title></rect><rect x="459.1" y="152.3" width="11.0" height="9.7" fill="#10b981"><title>Sec 33: 102 req (2xx=7, 429=95, err=0, p95=4.68ms)</title></rect><rect x="459.1" y="20.2" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 33: 102 req (2xx=7, 429=95, err=0, p95=4.68ms)</title></rect><rect x="472.1" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 34: 100 req (2xx=8, 429=92, err=0, p95=6.01ms)</title></rect><rect x="472.1" y="23.0" width="11.0" height="127.9" fill="#f59e0b"><title>Sec 34: 100 req (2xx=8, 429=92, err=0, p95=6.01ms)</title></rect><rect x="485.1" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 35: 99 req (2xx=5, 429=94, err=0, p95=4.67ms)</title></rect><rect x="485.1" y="24.3" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 35: 99 req (2xx=5, 429=94, err=0, p95=4.67ms)</title></rect><rect x="498.2" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 36: 98 req (2xx=5, 429=93, err=0, p95=5.94ms)</title></rect><rect x="498.2" y="25.7" width="11.0" height="129.3" fill="#f59e0b"><title>Sec 36: 98 req (2xx=5, 429=93, err=0, p95=5.94ms)</title></rect><rect x="511.2" y="160.6" width="11.0" height="1.4" fill="#10b981"><title>Sec 37: 98 req (2xx=1, 429=97, err=0, p95=4.57ms)</title></rect><rect x="511.2" y="25.7" width="11.0" height="134.9" fill="#f59e0b"><title>Sec 37: 98 req (2xx=1, 429=97, err=0, p95=4.57ms)</title></rect><rect x="524.2" y="159.2" width="11.0" height="2.8" fill="#10b981"><title>Sec 38: 97 req (2xx=2, 429=95, err=0, p95=8.07ms)</title></rect><rect x="524.2" y="27.1" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 38: 97 req (2xx=2, 429=95, err=0, p95=8.07ms)</title></rect><rect x="537.3" y="156.4" width="11.0" height="5.6" fill="#10b981"><title>Sec 39: 102 req (2xx=4, 429=98, err=0, p95=5.28ms)</title></rect><rect x="537.3" y="20.2" width="11.0" height="136.3" fill="#f59e0b"><title>Sec 39: 102 req (2xx=4, 429=98, err=0, p95=5.28ms)</title></rect><rect x="550.3" y="156.4" width="11.0" height="5.6" fill="#10b981"><title>Sec 40: 103 req (2xx=4, 429=99, err=0, p95=4.73ms)</title></rect><rect x="550.3" y="18.8" width="11.0" height="137.7" fill="#f59e0b"><title>Sec 40: 103 req (2xx=4, 429=99, err=0, p95=4.73ms)</title></rect><text x="555.8" y="182" text-anchor="middle" font-size="10" fill="#64748b">40s</text><rect x="563.3" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 41: 96 req (2xx=5, 429=91, err=0, p95=5.86ms)</title></rect><rect x="563.3" y="28.5" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 41: 96 req (2xx=5, 429=91, err=0, p95=5.86ms)</title></rect><rect x="576.4" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 42: 102 req (2xx=5, 429=97, err=0, p95=6.74ms)</title></rect><rect x="576.4" y="20.2" width="11.0" height="134.9" fill="#f59e0b"><title>Sec 42: 102 req (2xx=5, 429=97, err=0, p95=6.74ms)</title></rect><rect x="589.4" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 43: 100 req (2xx=6, 429=94, err=0, p95=5.82ms)</title></rect><rect x="589.4" y="23.0" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 43: 100 req (2xx=6, 429=94, err=0, p95=5.82ms)</title></rect><rect x="602.4" y="159.2" width="11.0" height="2.8" fill="#10b981"><title>Sec 44: 100 req (2xx=2, 429=98, err=0, p95=4.97ms)</title></rect><rect x="602.4" y="23.0" width="11.0" height="136.3" fill="#f59e0b"><title>Sec 44: 100 req (2xx=2, 429=98, err=0, p95=4.97ms)</title></rect><rect x="615.5" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 45: 98 req (2xx=5, 429=93, err=0, p95=6.13ms)</title></rect><rect x="615.5" y="25.7" width="11.0" height="129.3" fill="#f59e0b"><title>Sec 45: 98 req (2xx=5, 429=93, err=0, p95=6.13ms)</title></rect><rect x="628.5" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 46: 99 req (2xx=5, 429=94, err=0, p95=6.28ms)</title></rect><rect x="628.5" y="24.3" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 46: 99 req (2xx=5, 429=94, err=0, p95=6.28ms)</title></rect><rect x="641.5" y="152.3" width="11.0" height="9.7" fill="#10b981"><title>Sec 47: 102 req (2xx=7, 429=95, err=0, p95=6.59ms)</title></rect><rect x="641.5" y="20.2" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 47: 102 req (2xx=7, 429=95, err=0, p95=6.59ms)</title></rect><rect x="654.6" y="152.3" width="11.0" height="9.7" fill="#10b981"><title>Sec 48: 101 req (2xx=7, 429=94, err=0, p95=6.27ms)</title></rect><rect x="654.6" y="21.6" width="11.0" height="130.7" fill="#f59e0b"><title>Sec 48: 101 req (2xx=7, 429=94, err=0, p95=6.27ms)</title></rect><rect x="667.6" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 49: 93 req (2xx=5, 429=88, err=0, p95=4.07ms)</title></rect><rect x="667.6" y="32.7" width="11.0" height="122.4" fill="#f59e0b"><title>Sec 49: 93 req (2xx=5, 429=88, err=0, p95=4.07ms)</title></rect><rect x="680.6" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 50: 104 req (2xx=5, 429=99, err=0, p95=6.82ms)</title></rect><rect x="680.6" y="17.4" width="11.0" height="137.7" fill="#f59e0b"><title>Sec 50: 104 req (2xx=5, 429=99, err=0, p95=6.82ms)</title></rect><text x="686.1" y="182" text-anchor="middle" font-size="10" fill="#64748b">50s</text><rect x="693.7" y="150.9" width="11.0" height="11.1" fill="#10b981"><title>Sec 51: 99 req (2xx=8, 429=91, err=0, p95=5.06ms)</title></rect><rect x="693.7" y="24.3" width="11.0" height="126.5" fill="#f59e0b"><title>Sec 51: 99 req (2xx=8, 429=91, err=0, p95=5.06ms)</title></rect><rect x="706.7" y="160.6" width="11.0" height="1.4" fill="#10b981"><title>Sec 52: 99 req (2xx=1, 429=98, err=0, p95=3.97ms)</title></rect><rect x="706.7" y="24.3" width="11.0" height="136.3" fill="#f59e0b"><title>Sec 52: 99 req (2xx=1, 429=98, err=0, p95=3.97ms)</title></rect><rect x="719.7" y="146.7" width="11.0" height="15.3" fill="#10b981"><title>Sec 53: 103 req (2xx=11, 429=92, err=0, p95=4.48ms)</title></rect><rect x="719.7" y="18.8" width="11.0" height="127.9" fill="#f59e0b"><title>Sec 53: 103 req (2xx=11, 429=92, err=0, p95=4.48ms)</title></rect><rect x="732.8" y="156.4" width="11.0" height="5.6" fill="#10b981"><title>Sec 54: 97 req (2xx=4, 429=93, err=0, p95=4.69ms)</title></rect><rect x="732.8" y="27.1" width="11.0" height="129.3" fill="#f59e0b"><title>Sec 54: 97 req (2xx=4, 429=93, err=0, p95=4.69ms)</title></rect><rect x="745.8" y="155.0" width="11.0" height="7.0" fill="#10b981"><title>Sec 55: 102 req (2xx=5, 429=97, err=0, p95=4.82ms)</title></rect><rect x="745.8" y="20.2" width="11.0" height="134.9" fill="#f59e0b"><title>Sec 55: 102 req (2xx=5, 429=97, err=0, p95=4.82ms)</title></rect><rect x="758.8" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 56: 98 req (2xx=6, 429=92, err=0, p95=7.09ms)</title></rect><rect x="758.8" y="25.7" width="11.0" height="127.9" fill="#f59e0b"><title>Sec 56: 98 req (2xx=6, 429=92, err=0, p95=7.09ms)</title></rect><rect x="771.9" y="153.7" width="11.0" height="8.3" fill="#10b981"><title>Sec 57: 98 req (2xx=6, 429=92, err=0, p95=6.15ms)</title></rect><rect x="771.9" y="25.7" width="11.0" height="127.9" fill="#f59e0b"><title>Sec 57: 98 req (2xx=6, 429=92, err=0, p95=6.15ms)</title></rect><rect x="784.9" y="159.2" width="11.0" height="2.8" fill="#10b981"><title>Sec 58: 97 req (2xx=2, 429=95, err=0, p95=35.33ms)</title></rect><rect x="784.9" y="27.1" width="11.0" height="132.1" fill="#f59e0b"><title>Sec 58: 97 req (2xx=2, 429=95, err=0, p95=35.33ms)</title></rect><rect x="797.9" y="157.8" width="11.0" height="4.2" fill="#10b981"><title>Sec 59: 102 req (2xx=3, 429=99, err=0, p95=4.99ms)</title></rect><rect x="797.9" y="20.2" width="11.0" height="137.7" fill="#f59e0b"><title>Sec 59: 102 req (2xx=3, 429=99, err=0, p95=4.99ms)</title></rect><rect x="811.0" y="156.4" width="11.0" height="5.6" fill="#10b981"><title>Sec 60: 100 req (2xx=4, 429=96, err=0, p95=4.64ms)</title></rect><rect x="811.0" y="23.0" width="11.0" height="133.5" fill="#f59e0b"><title>Sec 60: 100 req (2xx=4, 429=96, err=0, p95=4.64ms)</title></rect><text x="816.5" y="182" text-anchor="middle" font-size="10" fill="#64748b">60s</text>
+    </svg>
+    <div class="legend">
+      <span><i class="dot" style="background:#10b981"></i>HTTP 2xx Success</span>
+      <span><i class="dot" style="background:#f59e0b"></i>HTTP 429 Rate-Limited (Default Middleware)</span>
+      <span><i class="dot" style="background:#ef4444"></i>Other Errors (4xx/5xx/Network)</span>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Response Time Distribution (Milliseconds)</h2>
+    <table>
+      <thead>
+        <tr><th>Cohort</th><th class="num">Min</th><th class="num">Avg</th><th class="num">Median (p50)</th><th class="num">p90</th><th class="num">p95</th><th class="num">p99</th><th class="num">Max</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>All Requests (5,982)</strong></td><td class="num">2.42</td><td class="num">5.06</td><td class="num">3.25</td><td class="num">7.21</td><td class="num">13.36</td><td class="num">36.59</td><td class="num">119.98</td></tr>
+        <tr><td><strong>Successful 2xx Only (924)</strong></td><td class="num">2.95</td><td class="num">12.65</td><td class="num">7.48</td><td class="num">26.42</td><td class="num">37.50</td><td class="num">74.19</td><td class="num">119.98</td></tr>
+        <tr><td><strong>Rate-Limited 429 Only (5,036)</strong></td><td class="num">2.42</td><td class="num">3.64</td><td class="num">3.11</td><td class="num">4.80</td><td class="num">5.90</td><td class="num">8.97</td><td class="num">67.43</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card section">
+    <h2>Endpoint-Wise Performance Breakdown</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Endpoint &amp; Rate Bucket</th><th class="num">Wt</th><th class="num">Reqs</th><th class="num">RPS</th>
+            <th class="num">2xx</th><th class="num">429</th><th class="num">Other Err</th>
+            <th class="num">Avg ms</th><th class="num">p50 ms</th><th class="num">p95 ms</th><th class="num">p99 ms</th><th class="num">Max ms</th><th class="num">2xx p95 ms</th>
+          </tr>
+        </thead>
+        <tbody><tr><td><code>GET /api/v1/insights/today</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>25%</td><td class='num'>1,571</td><td class='num'>26.18</td><td class='num ok'>140</td><td class='num warn'>1,431</td><td class='num '>0</td><td class='num'>5.00</td><td class='num'>3.17</td><td class='num'>13.26</td><td class='num'>35.95</td><td class='num'>105.66</td><td class='num'>51.25</td></tr><tr><td><code>GET /api/v1/cycles/calendar</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>15%</td><td class='num'>911</td><td class='num'>15.18</td><td class='num ok'>81</td><td class='num warn'>829</td><td class='num err'>1</td><td class='num'>5.12</td><td class='num'>3.17</td><td class='num'>13.55</td><td class='num'>39.01</td><td class='num'>94.81</td><td class='num'>56.73</td></tr><tr><td><code>GET /api/v1/symptoms</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>12%</td><td class='num'>718</td><td class='num'>11.97</td><td class='num ok'>72</td><td class='num warn'>644</td><td class='num err'>2</td><td class='num'>5.10</td><td class='num'>3.21</td><td class='num'>13.60</td><td class='num'>31.38</td><td class='num'>87.80</td><td class='num'>43.35</td></tr><tr><td><code>GET /api/v1/symptoms/analytics</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>10%</td><td class='num'>599</td><td class='num'>9.98</td><td class='num ok'>53</td><td class='num warn'>546</td><td class='num '>0</td><td class='num'>5.01</td><td class='num'>3.18</td><td class='num'>12.74</td><td class='num'>32.90</td><td class='num'>119.98</td><td class='num'>48.77</td></tr><tr><td><code>GET /api/v1/insights/nutrition</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>10%</td><td class='num'>575</td><td class='num'>9.58</td><td class='num ok'>64</td><td class='num warn'>510</td><td class='num err'>1</td><td class='num'>5.32</td><td class='num'>3.20</td><td class='num'>16.81</td><td class='num'>37.02</td><td class='num'>112.37</td><td class='num'>44.88</td></tr><tr><td><code>GET /api/v1/profile</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>8%</td><td class='num'>476</td><td class='num'>7.93</td><td class='num ok'>21</td><td class='num warn'>439</td><td class='num err'>16</td><td class='num'>4.28</td><td class='num'>3.14</td><td class='num'>7.99</td><td class='num'>20.57</td><td class='num'>62.98</td><td class='num'>21.47</td></tr><tr><td><code>GET /api/v1/cycles/periods</code><br><span class='sub'>general (NAT 480/min)</span></td><td class='num'>5%</td><td class='num'>295</td><td class='num'>4.92</td><td class='num ok'>33</td><td class='num warn'>262</td><td class='num '>0</td><td class='num'>5.08</td><td class='num'>3.21</td><td class='num'>14.38</td><td class='num'>36.03</td><td class='num'>52.73</td><td class='num'>38.59</td></tr><tr><td><code>GET /api/v1/insights/learn</code><br><span class='sub'>general unauth (IP 120/min)</span></td><td class='num'>5%</td><td class='num'>263</td><td class='num'>4.38</td><td class='num ok'>120</td><td class='num warn'>143</td><td class='num '>0</td><td class='num'>4.12</td><td class='num'>3.43</td><td class='num'>7.07</td><td class='num'>13.64</td><td class='num'>47.54</td><td class='num'>11.21</td></tr><tr><td><code>POST /api/v1/biopulse/daily-insight</code><br><span class='sub'>biopulse (NAT 60/min)</span></td><td class='num'>5%</td><td class='num'>294</td><td class='num'>4.90</td><td class='num ok'>60</td><td class='num warn'>232</td><td class='num err'>2</td><td class='num'>6.91</td><td class='num'>3.34</td><td class='num'>19.30</td><td class='num'>56.32</td><td class='num'>58.57</td><td class='num'>56.31</td></tr><tr><td><code>GET /health</code><br><span class='sub'>exempt (no rate limit)</span></td><td class='num'>5%</td><td class='num'>280</td><td class='num'>4.67</td><td class='num ok'>280</td><td class='num warn'>0</td><td class='num '>0</td><td class='num'>4.95</td><td class='num'>3.85</td><td class='num'>7.73</td><td class='num'>15.96</td><td class='num'>75.15</td><td class='num'>7.73</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="two-col section">
+    <div class="card">
+      <h2>HTTP Status Code Distribution</h2>
+      <table>
+        <thead><tr><th>Status</th><th class="num">Count</th><th class="num">Share</th></tr></thead>
+        <tbody><tr><td><span class='badge ok'>200</span></td><td class='num'>924</td><td class='num'>15.45%</td></tr><tr><td><span class='badge warn'>429</span></td><td class='num'>5,036</td><td class='num'>84.19%</td></tr><tr><td><span class='badge err'>500</span></td><td class='num'>16</td><td class='num'>0.27%</td></tr><tr><td><span class='badge err'>connection_error</span></td><td class='num'>6</td><td class='num'>0.10%</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Process Telemetry &amp; Isolation Proof</h2>
+      <table>
+        <tbody>
+          <tr><td>Backend CPU (Avg / Peak)</td><td class="num">15.1% / 64.9%</td></tr>
+          <tr><td>Backend RSS Memory (Avg / Peak)</td><td class="num">78.3 MB / 83.4 MB</td></tr>
+          <tr><td>Mock Groq CPU (Avg / Peak)</td><td class="num">0.1% / 1.0%</td></tr>
+          <tr><td>Mock Groq RSS Memory (Avg / Peak)</td><td class="num">17.0 MB / 17.0 MB</td></tr>
+          <tr><td>Zero SQLite Mutations During Load</td><td class="num ok">True</td></tr>
+          <tr><td>Mock Groq Exact Request Match</td><td class="num ok">60 == +60</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Observed Bottlenecks &amp; Analysis</h2>
+    <ul><li>Single-IP NAT rate-limiting activated as designed: RateLimitMiddleware rejected 5,036 of 5,982 requests (84.19%) with HTTP 429 because all 100 VUs originated from loopback 127.0.0.1 without X-Forwarded-For spoofing (default NAT ceilings: 480 req/min general authenticated, 120 req/min unauthenticated /api/v1/insights/learn, 60 req/min BioPulse POST).</li><li>Observed 22 non-rate-limit failures (other 4xx=0, 5xx=16, timeouts=0, connection_errors=6, other=0).</li><li>Single-worker Uvicorn backend CPU averaged 15.1% (peak 64.9%) and RSS memory peaked at 83.4 MB (average 78.3 MB).</li><li>BioPulse mock routing verified end-to-end: 60 HTTP 200 BioPulse responses matched mock Groq /stats delta (+60 requests served by 127.0.0.1:8002; 0 external Groq calls).</li><li>Database immutability during load window: CONFIRMED (0 rows added/deleted across all 7 SQLite tables).</li></ul>
+    <p class="sub" style="margin-top:12px;">
+      Tool: Python 3.12 asyncio + httpx.AsyncClient 0.29.0 (zero extra installs; /tmp/periodbio_backend_venv) | Started: 2026-12-19T18:32:25.641774+00:00 | Ended: 2026-12-19T18:33:25.643820+00:00
+    </p>
+  </div>
+</div>
+</body>
+</html>

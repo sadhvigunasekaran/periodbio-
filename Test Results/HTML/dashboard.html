@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PeriodBio QA Automation Dashboard</title>
+  <style>
+:root {
+  --bg: #0b0a16;
+  --card: #151226;
+  --card-2: #1c1833;
+  --border: rgba(204, 170, 232, 0.16);
+  --text: #f4eef8;
+  --muted: #a898bf;
+  --rose: #d96280;
+  --pass: #4cc38a;
+  --fail: #e55d7a;
+  --skip: #e5b869;
+  --block: #d98236;
+  --notrun: #7f7494;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.container { max-width: 1360px; margin: 0 auto; padding: 28px 24px 60px; }
+header.hero {
+  background: linear-gradient(135deg, #1b1532, #120f22);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.01em; }
+h1 span { color: var(--rose); }
+h2 { margin: 0 0 14px; font-size: 17px; color: #f4eef8; }
+.meta { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; }
+.meta strong { color: var(--text); }
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+}
+.kpi .val { font-size: 28px; font-weight: 700; }
+.kpi .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 4px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; margin-bottom: 22px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.chart-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; justify-content: center; }
+.legend { display: flex; flex-direction: column; gap: 8px; min-width: 170px; }
+.legend-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; background: var(--card-2); position: sticky; top: 0; }
+.badge {
+  display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge-pass { background: rgba(76,195,138,0.16); color: #7ce2b0; border: 1px solid rgba(76,195,138,0.35); }
+.badge-fail { background: rgba(229,93,122,0.18); color: #ff9cb2; border: 1px solid rgba(229,93,122,0.4); }
+.badge-skipped { background: rgba(229,184,105,0.16); color: #f6d598; border: 1px solid rgba(229,184,105,0.35); }
+.badge-blocked { background: rgba(217,130,54,0.18); color: #f5ba82; border: 1px solid rgba(217,130,54,0.4); }
+.badge-not-executed { background: rgba(127,116,148,0.18); color: #c9bedc; border: 1px solid rgba(127,116,148,0.35); }
+.badge-passed { background: rgba(76,195,138,0.16); color: #7ce2b0; border: 1px solid rgba(76,195,138,0.35); }
+.badge-failed { background: rgba(229,93,122,0.18); color: #ff9cb2; border: 1px solid rgba(229,93,122,0.4); }
+.badge-not_run { background: rgba(127,116,148,0.18); color: #c9bedc; border: 1px solid rgba(127,116,148,0.35); }
+.badge-browser { background: rgba(110,168,254,0.15); color: #9fc5ff; border: 1px solid rgba(110,168,254,0.35); }
+.badge-api { background: rgba(190,145,255,0.16); color: #d8beff; border: 1px solid rgba(190,145,255,0.35); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.filters input, .filters select {
+  background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 12px; font-size: 13px;
+}
+.muted { color: var(--muted); }
+a { color: #f28ba5; text-decoration: none; }
+a:hover { text-decoration: underline; }
+.scroll-table { max-height: 620px; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+.alert {
+  border-radius: 12px; padding: 12px 16px; font-size: 13px; margin-bottom: 18px;
+  border: 1px solid rgba(217,130,54,0.4); background: rgba(217,130,54,0.12); color: #f5c99c;
+}
+pre.steps { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class='hero'><div><h1>Period<span>Bio</span> — QA Automation Executive Dashboard</h1><div class='meta'><span>Execution Mode: <strong>ISOLATED_LOCAL_SQLITE (MOCK_AI)</strong></span><span>Run ID: <strong>RUN-20261219-172914</strong></span><span>Target URL: <strong>http://127.0.0.1:5174</strong></span><span>Suite Composition: <strong>295 Browser (Selenium) · 5 API (HTTP)</strong></span><span>Timestamp (UTC): <strong>2026-12-19T17:36:08.584190+00:00</strong></span><span>Duration: <strong>668.74s</strong></span></div></div><div style='display:flex;flex-direction:column;gap:6px;align-items:flex-end'><div>Mode: <span class='badge badge-api'>ISOLATED_LOCAL_SQLITE (MOCK_AI)</span></div><div>Pre-Flight Check: <span class="badge badge-passed">PASSED</span></div><div>Quality Gate: <span class="badge badge-pass">PASS</span></div></div></header>
+  
+  <section class='kpi-grid'><div class='kpi'><div class='val' style='color:#f4eef8'>300</div><div class='lbl'>Registered</div></div><div class='kpi'><div class='val' style='color:#d2b6f0'>300</div><div class='lbl'>Executed</div></div><div class='kpi'><div class='val' style='color:#4cc38a'>300</div><div class='lbl'>Passed</div></div><div class='kpi'><div class='val' style='color:#e55d7a'>0</div><div class='lbl'>Failed</div></div><div class='kpi'><div class='val' style='color:#e5b869'>0</div><div class='lbl'>Skipped</div></div><div class='kpi'><div class='val' style='color:#d98236'>0</div><div class='lbl'>Blocked</div></div><div class='kpi'><div class='val' style='color:#9c91b3'>0</div><div class='lbl'>Not Executed</div></div><div class='kpi'><div class='val' style='color:#58c4b4'>100.0%</div><div class='lbl'>Pass Rate</div></div></section>
+
+  <div class="grid-2">
+    <section class="card">
+      <h2>Run Overview</h2>
+      <div class="chart-wrap"><svg viewBox="0 0 190 190" width="190" height="190" role="img" aria-label="Status distribution"><circle cx="95" cy="95" r="68" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="22" /><circle cx="95" cy="95" r="68.0" fill="none" stroke="#4cc38a" stroke-width="22" stroke-dasharray="427.26 0.00" stroke-dashoffset="-0.00" transform="rotate(-90 95 95)"><title>PASS: 300</title></circle><text x="95" y="92" text-anchor="middle" fill="#f4eef8" font-size="24" font-weight="700">100.0%</text><text x="95" y="113" text-anchor="middle" fill="#a898bf" font-size="11">300 executed</text></svg><div class="legend"><div class="legend-item"><span class="dot" style="background:#4cc38a"></span><span>PASS</span><strong>300</strong></div><div class="legend-item"><span class="dot" style="background:#e55d7a"></span><span>FAIL</span><strong>0</strong></div><div class="legend-item"><span class="dot" style="background:#e5b869"></span><span>SKIPPED</span><strong>0</strong></div><div class="legend-item"><span class="dot" style="background:#d98236"></span><span>BLOCKED</span><strong>0</strong></div><div class="legend-item"><span class="dot" style="background:#7f7494"></span><span>NOT EXECUTED</span><strong>0</strong></div></div></div>
+      <p class="muted" style="text-align:center;margin-top:14px">
+        <a href="execution-report.html">Open Detailed 300-Case Execution Report &rarr;</a>
+      </p>
+    </section>
+    <section class="card">
+      <h2>Module Health</h2>
+      <svg viewBox="0 0 570 360" style="width:100%;height:auto;max-height:380px" role="img" aria-label="Module breakdown"><text x="147" y="27" text-anchor="end" fill="#d8cce8" font-size="11">Accessibility</text><rect x="155.0" y="15" width="145.7" height="15" rx="3" fill="#4cc38a"><title>Accessibility — PASS: 15</title></rect><text x="503" y="27" fill="#a898bf" font-size="11">15/15</text><text x="147" y="53" text-anchor="end" fill="#d8cce8" font-size="11">Authentication</text><rect x="155.0" y="41" width="291.4" height="15" rx="3" fill="#4cc38a"><title>Authentication — PASS: 30</title></rect><text x="503" y="53" fill="#a898bf" font-size="11">30/30</text><text x="147" y="79" text-anchor="end" fill="#d8cce8" font-size="11">Authorization</text><rect x="155.0" y="67" width="194.3" height="15" rx="3" fill="#4cc38a"><title>Authorization — PASS: 20</title></rect><text x="503" y="79" fill="#a898bf" font-size="11">20/20</text><text x="147" y="105" text-anchor="end" fill="#d8cce8" font-size="11">CRUD Operations</text><rect x="155.0" y="93" width="340.0" height="15" rx="3" fill="#4cc38a"><title>CRUD Operations — PASS: 35</title></rect><text x="503" y="105" fill="#a898bf" font-size="11">35/35</text><text x="147" y="131" text-anchor="end" fill="#d8cce8" font-size="11">Error Handling</text><rect x="155.0" y="119" width="145.7" height="15" rx="3" fill="#4cc38a"><title>Error Handling — PASS: 15</title></rect><text x="503" y="131" fill="#a898bf" font-size="11">15/15</text><text x="147" y="157" text-anchor="end" fill="#d8cce8" font-size="11">Forms</text><rect x="155.0" y="145" width="291.4" height="15" rx="3" fill="#4cc38a"><title>Forms — PASS: 30</title></rect><text x="503" y="157" fill="#a898bf" font-size="11">30/30</text><text x="147" y="183" text-anchor="end" fill="#d8cce8" font-size="11">Navigation</text><rect x="155.0" y="171" width="194.3" height="15" rx="3" fill="#4cc38a"><title>Navigation — PASS: 20</title></rect><text x="503" y="183" fill="#a898bf" font-size="11">20/20</text><text x="147" y="209" text-anchor="end" fill="#d8cce8" font-size="11">Performance Smoke</text><rect x="155.0" y="197" width="145.7" height="15" rx="3" fill="#4cc38a"><title>Performance Smoke — PASS: 15</title></rect><text x="503" y="209" fill="#a898bf" font-size="11">15/15</text><text x="147" y="235" text-anchor="end" fill="#d8cce8" font-size="11">Regression</text><rect x="155.0" y="223" width="340.0" height="15" rx="3" fill="#4cc38a"><title>Regression — PASS: 35</title></rect><text x="503" y="235" fill="#a898bf" font-size="11">35/35</text><text x="147" y="261" text-anchor="end" fill="#d8cce8" font-size="11">Responsive Design</text><rect x="155.0" y="249" width="145.7" height="15" rx="3" fill="#4cc38a"><title>Responsive Design — PASS: 15</title></rect><text x="503" y="261" fill="#a898bf" font-size="11">15/15</text><text x="147" y="287" text-anchor="end" fill="#d8cce8" font-size="11">Session Management</text><rect x="155.0" y="275" width="145.7" height="15" rx="3" fill="#4cc38a"><title>Session Management — PASS: 15</title></rect><text x="503" y="287" fill="#a898bf" font-size="11">15/15</text><text x="147" y="313" text-anchor="end" fill="#d8cce8" font-size="11">UI Validation</text><rect x="155.0" y="301" width="291.4" height="15" rx="3" fill="#4cc38a"><title>UI Validation — PASS: 30</title></rect><text x="503" y="313" fill="#a898bf" font-size="11">30/30</text><text x="147" y="339" text-anchor="end" fill="#d8cce8" font-size="11">Input Validation</text><rect x="155.0" y="327" width="242.9" height="15" rx="3" fill="#4cc38a"><title>Input Validation — PASS: 25</title></rect><text x="503" y="339" fill="#a898bf" font-size="11">25/25</text></svg>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Top Failures &amp; Defects (0)</h2>
+    <table>
+      <thead><tr><th>Test ID</th><th>Module</th><th>Test Name</th><th>Priority</th><th>Failure Reason</th><th>Evidence</th></tr></thead>
+      <tbody><tr><td colspan='6' class='muted'>No failed tests recorded in this run.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Historical Execution Trend</h2>
+    <table>
+      <thead><tr><th>Run ID</th><th>Timestamp (UTC)</th><th>Deployment URL</th><th>Deploy</th><th>Exec/Reg</th><th>Pass</th><th>Fail</th><th>Block</th><th>Pass %</th></tr></thead>
+      <tbody><tr><td>RUN-20261219-153954</td><td>2026-12-19T15:47:20.112697+00:00</td><td>http://127.0.0.1:5174</td><td><span class="badge badge-passed">PASSED</span></td><td>300/300</td><td>289</td><td>11</td><td>0</td><td>96.3%</td></tr><tr><td>RUN-20261219-160030</td><td>2026-12-19T16:07:43.883178+00:00</td><td>http://127.0.0.1:5174</td><td><span class="badge badge-passed">PASSED</span></td><td>300/300</td><td>298</td><td>2</td><td>0</td><td>99.3%</td></tr><tr><td>RUN-20261219-161053</td><td>2026-12-19T16:18:02.872691+00:00</td><td>http://127.0.0.1:5174</td><td><span class="badge badge-passed">PASSED</span></td><td>300/300</td><td>299</td><td>1</td><td>0</td><td>99.7%</td></tr><tr><td>RUN-20261219-172914</td><td>2026-12-19T17:36:08.584190+00:00</td><td>http://127.0.0.1:5174</td><td><span class="badge badge-passed">PASSED</span></td><td>300/300</td><td>300</td><td>0</td><td>0</td><td>100.0%</td></tr></tbody>
+    </table>
+  </section>
+</div>
+</body>
+</html>

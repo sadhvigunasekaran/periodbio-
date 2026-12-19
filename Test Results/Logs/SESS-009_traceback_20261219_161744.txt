@@ -1,0 +1,6 @@
+tests/test_session_management.py:265: in test_sess_009_back_button_after_logout_blocked
+    assert page.is_loaded(timeout=settings.explicit_wait_seconds)
+E   AssertionError: assert False
+E    +  where False = is_loaded(timeout=15)
+E    +    where is_loaded = <pages.login_page.LoginPage object at 0x7fe7d1c41130>.is_loaded
+E    +    and   15 = AutomationSettings(raw_base_url='http://127.0.0.1:5174', raw_api_base_url='http://127.0.0.1:8001', base_url='http://12...1:8002', mock_ai_url_error=None, desktop_viewport=(1440, 900), tablet_viewport=(768, 1024), mobile_viewport=(390, 844)).explicit_wait_seconds

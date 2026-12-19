@@ -42,3 +42,11 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Selenium Automation ephemeral directories (retain .gitkeep; Test Results/ intentionally not ignored)
+automation/screenshots/*
+!automation/screenshots/.gitkeep
+automation/logs/*
+!automation/logs/.gitkeep
+automation/drivers/*
+!automation/drivers/.gitkeep

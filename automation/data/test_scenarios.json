@@ -1,0 +1,44 @@
+{
+  "routes": [
+    { "path": "/", "label": "Today", "heading": "Your Cycle Overview" },
+    { "path": "/calendar", "label": "Calendar", "heading": "Cycle Calendar" },
+    { "path": "/symptoms", "label": "Symptoms", "heading": "Symptom & Mood Journal" },
+    { "path": "/nutrition", "label": "Nutrition", "heading": "Personalised Nutrition" },
+    { "path": "/biopulse", "label": "BioPulse AI", "heading": "BioPulse AI" },
+    { "path": "/learn", "label": "Learn", "heading": "The Biology Behind Your Cycle" },
+    { "path": "/profile", "label": "Profile", "heading": "Profile & Preferences" }
+  ],
+  "phases": ["Menstrual", "Follicular", "Ovulation", "Luteal"],
+  "dietary_preferences": [
+    { "value": "indian_balanced", "label": "Indian Balanced" },
+    { "value": "vegetarian", "label": "Vegetarian" },
+    { "value": "eggetarian", "label": "Eggetarian" },
+    { "value": "vegan", "label": "Vegan" },
+    { "value": "pescatarian", "label": "Pescatarian" },
+    { "value": "general", "label": "General" }
+  ],
+  "biopulse_starter_prompts": [
+    "What Indian breakfast ideas work well for my current phase?",
+    "Why can energy and appetite shift across the menstrual cycle?",
+    "What gentle self-care and warm foods can help with menstrual cramps?",
+    "How should I interpret cycle length variations?"
+  ],
+  "viewports": {
+    "desktop": { "width": 1440, "height": 900 },
+    "tablet": { "width": 768, "height": 1024 },
+    "mobile": { "width": 390, "height": 844 }
+  },
+  "performance_budgets_ms": {
+    "initial_load": 15000,
+    "dom_content_loaded": 10000,
+    "route_navigation": 6000,
+    "interaction": 4000
+  },
+  "bmr_validation": {
+    "age": { "min": 13, "max": 100, "valid": 28 },
+    "height_cm": { "min": 100, "max": 230, "valid": 165.0 },
+    "weight_kg": { "min": 30, "max": 250, "valid": 60.0 },
+    "height_in": { "min": 39.4, "max": 90.5 },
+    "weight_lb": { "min": 66.2, "max": 551.1 }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "catalog_symptoms": [
+    "Cramps",
+    "Fatigue",
+    "Nausea",
+    "Mood swings",
+    "Headache",
+    "Bloating",
+    "Brain fog",
+    "Insomnia",
+    "Hot flashes",
+    "Water retention"
+  ],
+  "mood_range": { "min": 1, "default": 6, "max": 10 },
+  "energy_range": { "min": 1, "default": 6, "max": 10 },
+  "max_notes_length": 500,
+  "sample_combinations": [
+    ["Cramps", "Fatigue"],
+    ["Bloating", "Mood swings", "Headache"],
+    ["Brain fog", "Insomnia"],
+    ["Nausea", "Water retention"]
+  ]
+}

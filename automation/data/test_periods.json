@@ -1,0 +1,13 @@
+{
+  "flow_intensities": ["spotting", "light", "moderate", "heavy"],
+  "valid_cycle_lengths": [21, 24, 28, 32, 38, 45],
+  "invalid_cycle_lengths": [15, 20, 46, 60],
+  "valid_period_lengths": [2, 5, 7, 10],
+  "invalid_period_lengths": [1, 11, 20],
+  "sample_notes": [
+    "Mild cramps on day 1, warm ginger tea helped",
+    "Lighter flow after day 3, normal energy",
+    "Started in the morning with slight fatigue"
+  ],
+  "max_notes_length": 500
+}

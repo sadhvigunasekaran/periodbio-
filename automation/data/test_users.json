@@ -1,0 +1,36 @@
+{
+  "security_note": "Real automation account credentials are NEVER stored in this file. Provide TEST_USER_EMAIL, TEST_USER_PASSWORD, TEST_USER_SECONDARY_EMAIL, and TEST_USER_SECONDARY_PASSWORD strictly via environment variables or GitHub Secrets.",
+  "invalid_login_vectors": [
+    {
+      "label": "nonexistent_email",
+      "email": "nonexistent-periodbio-e2e@example.invalid",
+      "password": "WrongPassword123!"
+    },
+    {
+      "label": "wrong_password",
+      "email_source": "primary_env",
+      "password": "DefinitelyWrongPassword!98765"
+    },
+    {
+      "label": "malformed_email_no_at",
+      "email": "not-an-email-address",
+      "password": "ValidPassword123!"
+    },
+    {
+      "label": "malformed_email_no_domain",
+      "email": "user@",
+      "password": "ValidPassword123!"
+    },
+    {
+      "label": "whitespace_email",
+      "email": "   ",
+      "password": "ValidPassword123!"
+    }
+  ],
+  "registration_validation_vectors": {
+    "short_passwords": ["1234567", "abc", "a1b2c3"],
+    "invalid_cycle_lengths": [10, 20, 46, 99],
+    "valid_cycle_lengths": [21, 28, 35, 45],
+    "xss_name_payload": "<script>window.__pbXss=true</script>Priya"
+  }
+}

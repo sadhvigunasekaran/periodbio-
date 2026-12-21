@@ -219,9 +219,9 @@ jobs:
           echo "::add-mask::${SECONDARY_PASS}"
           {
             echo "CI_JWT_SECRET=${JWT_SECRET}"
-            echo "TEST_USER_EMAIL=ci-primary@periodbio.local"
+            echo "TEST_USER_EMAIL=ci-primary@example.com"
             echo "TEST_USER_PASSWORD=${PRIMARY_PASS}"
-            echo "TEST_USER_SECONDARY_EMAIL=ci-secondary@periodbio.local"
+            echo "TEST_USER_SECONDARY_EMAIL=ci-secondary@example.com"
             echo "TEST_USER_SECONDARY_PASSWORD=${SECONDARY_PASS}"
           } >> "$GITHUB_ENV"
 

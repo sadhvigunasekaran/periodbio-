@@ -1,0 +1,650 @@
+name: PeriodBio Automated Testing Pipeline
+
+# Complete isolated CI testing pipeline for PeriodBio:
+#   Setup / Environment Preparation
+#     ├── Security Assessment (127 backend security/hardening tests + npm audit + static secret scan)
+#     ├── Selenium Web Tests  (300 Selenium/API E2E tests in isolated SQLite + local mock AI)
+#     └── Load & Performance  (100 VUs / 60s baseline load test in isolated SQLite + local mock AI)
+#           └── Test Summary  (Aggregates real job outcomes, publishes Job Summary & artifacts)
+#
+# Strict isolation & safety guarantees:
+# - Never connects to live Supabase, real Groq API, or external/production infrastructure.
+# - Never uses production credentials or secrets; uses ephemeral masked per-run local tokens.
+# - Never deploys the application or modifies repository contents.
+# - Appium Mobile Tests are intentionally omitted because no mobile suite exists in the repo.
+# - Live-URL Selenium E2E remains separated in manual-only .github/workflows/periodbio-live-e2e.yml.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: periodbio-ci-testing-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ── 1. Setup / Environment Preparation ───────────────────────────────────────
+  setup:
+    name: Setup / Environment Preparation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            automation/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install isolated Python virtual environments (backend & automation)
+        run: |
+          python -m venv .venv-backend
+          .venv-backend/bin/python -m pip install --upgrade pip
+          .venv-backend/bin/pip install -r backend/requirements.txt
+
+          python -m venv .venv-automation
+          .venv-automation/bin/python -m pip install --upgrade pip
+          .venv-automation/bin/pip install -r automation/requirements.txt
+
+      - name: Install frontend dependencies & verify TypeScript + Vite build
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run typecheck
+          VITE_API_BASE_URL="http://127.0.0.1:8001" \
+          VITE_SUPABASE_URL="" \
+          VITE_SUPABASE_PUBLISHABLE_KEY="" \
+          npm --prefix frontend run build
+
+      - name: Verify test suite discovery & script syntax (zero live network calls)
+        run: |
+          (cd backend && "${GITHUB_WORKSPACE}/.venv-backend/bin/pytest" --collect-only -q)
+          (cd automation && "${GITHUB_WORKSPACE}/.venv-automation/bin/pytest" --collect-only -q)
+          .venv-backend/bin/python -m py_compile \
+            automation/load_testing/run_baseline_load.py \
+            automation/utils/mock_groq_server.py \
+            automation/ci/run_security_checks.py \
+            automation/ci/generate_ci_summary.py
+
+  # ── 2. Security Assessment ───────────────────────────────────────────────────
+  security-assessment:
+    name: Security Assessment
+    needs: [setup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend & frontend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          npm --prefix frontend ci
+
+      - name: Build isolated frontend bundle for bundle-hygiene scan
+        run: |
+          VITE_API_BASE_URL="http://127.0.0.1:8001" \
+          VITE_SUPABASE_URL="" \
+          VITE_SUPABASE_PUBLISHABLE_KEY="" \
+          npm --prefix frontend run build
+
+      - name: Run backend security, auth, isolation, rate-limit & hardening tests (127 tests)
+        id: backend_security
+        continue-on-error: true
+        run: |
+          mkdir -p ci-reports/security
+          (cd backend && pytest -v --junitxml=../ci-reports/security/backend-security-junit.xml)
+
+      - name: Run non-destructive frontend dependency audit (npm audit)
+        id: npm_audit
+        continue-on-error: true
+        run: |
+          mkdir -p ci-reports/security
+          npm --prefix frontend audit --audit-level=high --json > ci-reports/security/npm-audit.json || true
+          npm --prefix frontend audit --audit-level=high
+
+      - name: Run static secret & bundle hygiene scan and generate security summary
+        id: security_aggregate
+        continue-on-error: true
+        run: |
+          python automation/ci/run_security_checks.py \
+            --junit-xml ci-reports/security/backend-security-junit.xml \
+            --npm-audit-json ci-reports/security/npm-audit.json \
+            --frontend-dist frontend/dist \
+            --output-dir ci-reports/security
+
+      - name: Upload Security Assessment artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: periodbio-security-assessment-${{ github.run_number }}-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ci-reports/security/security-summary.json
+            ci-reports/security/security-summary.md
+            ci-reports/security/backend-security-junit.xml
+            ci-reports/security/npm-audit.json
+
+      - name: Enforce Security Assessment pass/fail outcome
+        if: steps.backend_security.outcome != 'success' || steps.npm_audit.outcome != 'success' || steps.security_aggregate.outcome != 'success'
+        run: |
+          echo "Security Assessment failed — see uploaded security-summary.md and JUnit/npm-audit artifacts."
+          exit 1
+
+  # ── 3. Selenium Web Tests (300 Cases — Isolated SQLite + Mock AI) ────────────
+  selenium-web-tests:
+    name: Selenium Web Tests
+    needs: [setup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            automation/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install headless Chrome for Selenium WebDriver
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Install isolated dependencies (backend venv, automation venv & frontend)
+        run: |
+          python -m venv .venv-backend
+          .venv-backend/bin/python -m pip install --upgrade pip
+          .venv-backend/bin/pip install -r backend/requirements.txt
+
+          python -m venv .venv-automation
+          .venv-automation/bin/python -m pip install --upgrade pip
+          .venv-automation/bin/pip install -r automation/requirements.txt
+
+          npm --prefix frontend ci
+
+      - name: Generate ephemeral masked isolated CI credentials
+        run: |
+          JWT_SECRET=$(python -c "import secrets; print(secrets.token_hex(32))")
+          PRIMARY_PASS=$(python -c "import secrets; print('CiPrim!' + secrets.token_hex(8) + '9')")
+          SECONDARY_PASS=$(python -c "import secrets; print('CiSec!' + secrets.token_hex(8) + '9')")
+          echo "::add-mask::${JWT_SECRET}"
+          echo "::add-mask::${PRIMARY_PASS}"
+          echo "::add-mask::${SECONDARY_PASS}"
+          {
+            echo "CI_JWT_SECRET=${JWT_SECRET}"
+            echo "TEST_USER_EMAIL=ci-primary@periodbio.local"
+            echo "TEST_USER_PASSWORD=${PRIMARY_PASS}"
+            echo "TEST_USER_SECONDARY_EMAIL=ci-secondary@periodbio.local"
+            echo "TEST_USER_SECONDARY_PASSWORD=${SECONDARY_PASS}"
+          } >> "$GITHUB_ENV"
+
+      - name: Start isolated SQLite + local mock AI + local-auth frontend stack
+        run: |
+          DB_PATH="/tmp/periodbio_ci_selenium.db"
+          rm -f "$DB_PATH" "${DB_PATH}-wal" "${DB_PATH}-shm"
+
+          # 1. Local deterministic mock Groq server (loopback 127.0.0.1:8002 only)
+          nohup "${GITHUB_WORKSPACE}/.venv-backend/bin/python" automation/utils/mock_groq_server.py --host 127.0.0.1 --port 8002 \
+            < /dev/null > /tmp/ci_sel_mock.log 2>&1 &
+          echo "MK_PID=$!" >> "$GITHUB_ENV"
+
+          # 2. Isolated FastAPI backend (disposable SQLite, zero Supabase, mock Groq only)
+          # Rate limits raised within config bounds to allow 300 parallel Selenium auth/UI tests on 127.0.0.1
+          (
+            cd backend
+            nohup env \
+              APP_ENV=development \
+              DB_BACKEND=sqlite \
+              LOCAL_DEV_DB_PATH="$DB_PATH" \
+              TEST_DB_PATH="$DB_PATH" \
+              CORS_ORIGINS="http://127.0.0.1:5174" \
+              SUPABASE_URL="" \
+              SUPABASE_PUBLISHABLE_KEY="" \
+              SUPABASE_JWT_SECRET="${CI_JWT_SECRET}" \
+              GROQ_API_KEY="mock-isolated-ci-key" \
+              GROQ_URL="http://127.0.0.1:8002/v1/chat/completions" \
+              RATE_LIMIT_ENABLED=true \
+              RATE_LIMIT_GENERAL_PER_MINUTE=10000 \
+              RATE_LIMIT_AUTH_PER_MINUTE=1000 \
+              RATE_LIMIT_BIOPULSE_PER_MINUTE=1000 \
+              "${GITHUB_WORKSPACE}/.venv-backend/bin/uvicorn" app.main:app --host 127.0.0.1 --port 8001 --log-level warning \
+              < /dev/null > /tmp/ci_sel_be.log 2>&1 &
+            echo "BE_PID=$!" >> "$GITHUB_ENV"
+          )
+
+          # 3. Isolated Vite frontend (local auth, zero Supabase)
+          (
+            cd frontend
+            nohup env \
+              VITE_API_BASE_URL="http://127.0.0.1:8001" \
+              VITE_SUPABASE_URL="" \
+              VITE_SUPABASE_PUBLISHABLE_KEY="" \
+              npx vite --host 127.0.0.1 --port 5174 --strictPort \
+              < /dev/null > /tmp/ci_sel_fe.log 2>&1 &
+            echo "FE_PID=$!" >> "$GITHUB_ENV"
+          )
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8002/health >/dev/null 2>&1 \
+               && curl -fsS http://127.0.0.1:8001/health >/dev/null 2>&1 \
+               && curl -fsS http://127.0.0.1:5174/ >/dev/null 2>&1; then
+              echo "Isolated Selenium CI stack is ready."
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "Timed out waiting for isolated CI stack."
+              cat /tmp/ci_sel_mock.log /tmp/ci_sel_be.log /tmp/ci_sel_fe.log || true
+              exit 1
+            fi
+            sleep 0.5
+          done
+
+      - name: Seed primary & secondary disposable CI test accounts in isolated SQLite
+        run: |
+          .venv-automation/bin/python - <<'PY'
+          import os
+          from datetime import date, timedelta
+          import requests
+
+          api = "http://127.0.0.1:8001"
+          today = date.today()
+          accounts = [
+              (
+                  "CI Primary User",
+                  os.environ["TEST_USER_EMAIL"],
+                  os.environ["TEST_USER_PASSWORD"],
+                  (today - timedelta(days=14)).isoformat(),
+                  28,
+                  5,
+              ),
+              (
+                  "CI Secondary User",
+                  os.environ["TEST_USER_SECONDARY_EMAIL"],
+                  os.environ["TEST_USER_SECONDARY_PASSWORD"],
+                  (today - timedelta(days=20)).isoformat(),
+                  30,
+                  5,
+              ),
+          ]
+          for name, email, password, lpd, clen, plen in accounts:
+              resp = requests.post(
+                  f"{api}/api/v1/auth/register",
+                  json={
+                      "full_name": name,
+                      "email": email,
+                      "password": password,
+                      "last_period_date": lpd,
+                      "cycle_length": clen,
+                      "period_length": plen,
+                  },
+                  timeout=15,
+              )
+              if resp.status_code != 201:
+                  raise SystemExit(f"Failed seeding {email}: HTTP {resp.status_code} {resp.text[:200]}")
+              print(f"Seeded isolated CI account: {email}")
+          PY
+
+      - name: Pre-flight isolated deployment & mock-AI routing verification
+        id: verify_isolated
+        working-directory: automation
+        continue-on-error: true
+        env:
+          ALLOW_ISOLATED_LOCAL_E2E: "true"
+          BASE_URL: "http://127.0.0.1:5174"
+          API_BASE_URL: "http://127.0.0.1:8001"
+          MOCK_AI_URL: "http://127.0.0.1:8002"
+          BIOPULSE_AI_LIVE_ENABLED: "true"
+          SELENIUM_HEADLESS: "true"
+          REPORT_OUTPUT_DIR: "ci-reports/selenium"
+          AUTOMATION_RUN_ID: "CI-SEL-${{ github.run_number }}-${{ github.run_id }}"
+        run: |
+          "${GITHUB_WORKSPACE}/.venv-automation/bin/python" verify_deployment.py --write-blocked-reports
+
+      - name: Run full 300-test Selenium & gated API suite (headless Chrome)
+        id: run_selenium
+        if: steps.verify_isolated.outcome == 'success'
+        working-directory: automation
+        continue-on-error: true
+        env:
+          ALLOW_ISOLATED_LOCAL_E2E: "true"
+          BASE_URL: "http://127.0.0.1:5174"
+          API_BASE_URL: "http://127.0.0.1:8001"
+          MOCK_AI_URL: "http://127.0.0.1:8002"
+          BIOPULSE_AI_LIVE_ENABLED: "true"
+          SELENIUM_HEADLESS: "true"
+          SELENIUM_WORKERS: "2"
+          REPORT_OUTPUT_DIR: "ci-reports/selenium"
+          AUTOMATION_RUN_ID: "CI-SEL-${{ github.run_number }}-${{ github.run_id }}"
+          BUILD_STATUS: "PASSED (isolated CI build)"
+        run: |
+          "${GITHUB_WORKSPACE}/.venv-automation/bin/pytest" -n 2 --dist loadgroup
+
+      - name: Stop isolated services & remove disposable SQLite database
+        if: always()
+        run: |
+          for pid in "${FE_PID:-}" "${BE_PID:-}" "${MK_PID:-}"; do
+            if [ -n "$pid" ]; then
+              pkill -P "$pid" 2>/dev/null || true
+              kill "$pid" 2>/dev/null || true
+            fi
+          done
+          sleep 1
+          pkill -f "[v]ite.*5174" 2>/dev/null || true
+          rm -f /tmp/periodbio_ci_selenium.db /tmp/periodbio_ci_selenium.db-wal /tmp/periodbio_ci_selenium.db-shm
+
+      - name: Upload Selenium Web Test reports, Master Excel, screenshots & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: periodbio-selenium-web-results-${{ github.run_number }}-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ci-reports/selenium/Excel/PeriodBio_Master_Test_Report.xlsx
+            ci-reports/selenium/HTML/execution-report.html
+            ci-reports/selenium/HTML/dashboard.html
+            ci-reports/selenium/JSON/execution-results.json
+            ci-reports/selenium/summary.md
+            ci-reports/selenium/Screenshots/
+            ci-reports/selenium/Logs/
+
+      - name: Evaluate Selenium quality gate & enforce test pass status
+        working-directory: automation
+        env:
+          ALLOW_ISOLATED_LOCAL_E2E: "true"
+          BASE_URL: "http://127.0.0.1:5174"
+          API_BASE_URL: "http://127.0.0.1:8001"
+          MOCK_AI_URL: "http://127.0.0.1:8002"
+          REPORT_OUTPUT_DIR: "ci-reports/selenium"
+          AUTOMATION_RUN_ID: "CI-SEL-${{ github.run_number }}-${{ github.run_id }}"
+        run: |
+          "${GITHUB_WORKSPACE}/.venv-automation/bin/python" evaluate_gate.py
+          if [ "${{ steps.verify_isolated.outcome }}" != "success" ] || [ "${{ steps.run_selenium.outcome }}" != "success" ]; then
+            echo "Selenium Web Tests reported failures (verify=${{ steps.verify_isolated.outcome }}, pytest=${{ steps.run_selenium.outcome }})."
+            exit 1
+          fi
+
+  # ── 4. Load & Performance Tests (100 VUs, 60s — Isolated SQLite + Mock AI) ──
+  load-performance-tests:
+    name: Load & Performance Tests
+    needs: [setup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend & frontend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          npm --prefix frontend ci
+
+      - name: Generate ephemeral masked JWT secret for isolated load test
+        run: |
+          JWT_SECRET=$(python -c "import secrets; print(secrets.token_hex(32))")
+          echo "::add-mask::${JWT_SECRET}"
+          echo "LOAD_TEST_JWT_SECRET=${JWT_SECRET}" >> "$GITHUB_ENV"
+          echo "LOAD_REPORT_PREFIX=ci-baseline-load-${{ github.run_number }}-${{ github.run_id }}" >> "$GITHUB_ENV"
+
+      - name: Start isolated SQLite + local mock AI + local-auth frontend stack (default rate limits)
+        run: |
+          DB_PATH="/tmp/periodbio_ci_load.db"
+          rm -f "$DB_PATH" "${DB_PATH}-wal" "${DB_PATH}-shm"
+
+          # 1. Local deterministic mock Groq server (loopback 127.0.0.1:8002 only)
+          nohup python automation/utils/mock_groq_server.py --host 127.0.0.1 --port 8002 \
+            < /dev/null > /tmp/ci_load_mock.log 2>&1 &
+          echo "MK_PID=$!" >> "$GITHUB_ENV"
+
+          # 2. Isolated FastAPI backend with EXACT default RateLimitMiddleware settings
+          (
+            cd backend
+            nohup env \
+              APP_ENV=development \
+              DB_BACKEND=sqlite \
+              LOCAL_DEV_DB_PATH="$DB_PATH" \
+              TEST_DB_PATH="$DB_PATH" \
+              CORS_ORIGINS="http://127.0.0.1:5174" \
+              SUPABASE_URL="" \
+              SUPABASE_PUBLISHABLE_KEY="" \
+              SUPABASE_JWT_SECRET="${LOAD_TEST_JWT_SECRET}" \
+              GROQ_API_KEY="mock-isolated-ci-load-key" \
+              GROQ_URL="http://127.0.0.1:8002/v1/chat/completions" \
+              RATE_LIMIT_ENABLED=true \
+              uvicorn app.main:app --host 127.0.0.1 --port 8001 --log-level warning \
+              < /dev/null > /tmp/ci_load_be.log 2>&1 &
+            echo "BE_PID=$!" >> "$GITHUB_ENV"
+          )
+
+          # 3. Isolated Vite frontend (local auth, zero Supabase)
+          (
+            cd frontend
+            nohup env \
+              VITE_API_BASE_URL="http://127.0.0.1:8001" \
+              VITE_SUPABASE_URL="" \
+              VITE_SUPABASE_PUBLISHABLE_KEY="" \
+              npx vite --host 127.0.0.1 --port 5174 --strictPort \
+              < /dev/null > /tmp/ci_load_fe.log 2>&1 &
+            echo "FE_PID=$!" >> "$GITHUB_ENV"
+          )
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8002/health >/dev/null 2>&1 \
+               && curl -fsS http://127.0.0.1:8001/health >/dev/null 2>&1 \
+               && curl -fsS http://127.0.0.1:5174/ >/dev/null 2>&1; then
+              echo "Isolated Load Test CI stack is ready."
+              break
+            fi
+            if [ "$i" -eq 60 ]; then
+              echo "Timed out waiting for isolated load stack."
+              cat /tmp/ci_load_mock.log /tmp/ci_load_be.log /tmp/ci_load_fe.log || true
+              exit 1
+            fi
+            sleep 0.5
+          done
+
+      - name: Execute 100-VU / 60-second isolated baseline load test
+        id: run_load
+        continue-on-error: true
+        run: |
+          python automation/load_testing/run_baseline_load.py \
+            --frontend-url http://127.0.0.1:5174 \
+            --backend-url http://127.0.0.1:8001 \
+            --mock-ai-url http://127.0.0.1:8002 \
+            --db-path /tmp/periodbio_ci_load.db \
+            --vus 100 \
+            --duration 60 \
+            --pace-min 0.8 \
+            --pace-max 1.2 \
+            --backend-pid "${BE_PID}" \
+            --mock-pid "${MK_PID}" \
+            --report-prefix "${LOAD_REPORT_PREFIX}"
+
+      - name: Stop isolated services & remove disposable SQLite database
+        if: always()
+        run: |
+          for pid in "${FE_PID:-}" "${BE_PID:-}" "${MK_PID:-}"; do
+            if [ -n "$pid" ]; then
+              pkill -P "$pid" 2>/dev/null || true
+              kill "$pid" 2>/dev/null || true
+            fi
+          done
+          sleep 1
+          pkill -f "[v]ite.*5174" 2>/dev/null || true
+          rm -f /tmp/periodbio_ci_load.db /tmp/periodbio_ci_load.db-wal /tmp/periodbio_ci_load.db-shm
+
+      - name: Upload Load & Performance Test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: periodbio-load-performance-results-${{ github.run_number }}-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            Test Results/Load Testing/${{ env.LOAD_REPORT_PREFIX }}-report.html
+            Test Results/Load Testing/${{ env.LOAD_REPORT_PREFIX }}-results.json
+            Test Results/Load Testing/${{ env.LOAD_REPORT_PREFIX }}-summary.md
+            Test Results/Load Testing/${{ env.LOAD_REPORT_PREFIX }}-execution.log
+
+      - name: Verify load-test isolation & zero non-429 server/transport errors
+        run: |
+          if [ "${{ steps.run_load.outcome }}" != "success" ]; then
+            echo "Baseline load runner exited non-zero."
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          prefix = os.environ["LOAD_REPORT_PREFIX"]
+          p = Path("Test Results/Load Testing") / f"{prefix}-results.json"
+          if not p.exists():
+              raise SystemExit(f"Missing load test results JSON: {p}")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          ex = d["execution"]
+          th = d["throughput"]
+          rel = d["reliability"]
+          post = d["post_run_verification"]
+          print(
+              f"Load Verification: VUs={ex['peak_concurrent_vus']}, dur={ex['actual_duration_seconds']}s, "
+              f"total={th['total_requests']}, total_rps={th['requests_per_second']}, 2xx_rps={th['successful_rps']}, "
+              f"2xx={th['successful_requests_2xx']}, 429={rel['http_429_count']}, "
+              f"5xx={rel['http_5xx_count']}, timeouts={rel['timeouts']}, conn_err={rel['connection_failures']}"
+          )
+          failures = []
+          if ex["peak_concurrent_vus"] != 100:
+              failures.append(f"Expected peak_concurrent_vus=100, got {ex['peak_concurrent_vus']}")
+          if ex["actual_duration_seconds"] < 59.0:
+              failures.append(f"Expected duration >=59s, got {ex['actual_duration_seconds']}s")
+          if not post["zero_db_mutations_during_load"]:
+              failures.append("Unexpected SQLite mutations detected during load window")
+          if not post["mock_groq_exact_match"]:
+              failures.append("Mock Groq routing count did not match BioPulse HTTP 200 count")
+          if rel["http_5xx_count"] > 0 or rel["timeouts"] > 0 or rel["connection_failures"] > 0 or rel["other_http_4xx_count"] > 0:
+              failures.append(
+                  f"Non-429 errors occurred: 5xx={rel['http_5xx_count']}, other4xx={rel['other_http_4xx_count']}, "
+                  f"timeouts={rel['timeouts']}, conn={rel['connection_failures']}"
+              )
+          if failures:
+              for f in failures:
+                  print(f"FAIL: {f}")
+              raise SystemExit(1)
+          print("LOAD & PERFORMANCE VERIFICATION: PASSED")
+          PY
+
+  # ── 5. Test Summary (Fan-in Aggregation & Honest Pipeline Verdict) ───────────
+  test-summary:
+    name: Test Summary
+    needs: [setup, security-assessment, selenium-web-tests, load-performance-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download all test artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          path: ci-downloaded
+
+      - name: Generate unified CI Test Summary & publish to Job Summary
+        id: summary_gen
+        continue-on-error: true
+        run: |
+          python automation/ci/generate_ci_summary.py \
+            --artifacts-dir ci-downloaded \
+            --output-dir ci-reports/summary \
+            --setup-result "${{ needs.setup.result }}" \
+            --security-result "${{ needs.security-assessment.result }}" \
+            --selenium-result "${{ needs.selenium-web-tests.result }}" \
+            --load-result "${{ needs.load-performance-tests.result }}" \
+            --run-id "${{ github.run_number }}-${{ github.run_id }}" \
+            --git-sha "${{ github.sha }}" \
+            --git-ref "${{ github.ref_name }}" \
+            --event-name "${{ github.event_name }}"
+
+      - name: Upload unified CI Test Summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: periodbio-ci-test-summary-${{ github.run_number }}-${{ github.run_id }}
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ci-reports/summary/ci-test-summary.md
+            ci-reports/summary/ci-test-summary.json
+
+      - name: Enforce truthful overall pipeline status
+        if: steps.summary_gen.outcome != 'success'
+        run: |
+          echo "One or more upstream jobs failed or did not execute — failing Test Summary truthfully."
+          exit 1

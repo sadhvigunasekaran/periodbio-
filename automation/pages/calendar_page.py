@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
 
 from pages.base_page import BasePage
 from utils.waits import wait_until
@@ -48,20 +49,51 @@ class CalendarPage(BasePage):
     def current_month_label(self) -> str:
         return self.find_visible(self.MONTH_LABEL).text.strip()
 
+    def _first_day_cell(self):
+        cells = self.driver.find_elements(*self.DAY_CELLS)
+        return cells[0] if cells else None
+
+    def _wait_month_grid_refreshed(self, old_first) -> None:
+        if old_first is not None:
+            wait_until(
+                self.driver,
+                lambda d: (
+                    EC.staleness_of(old_first)(d)
+                    and len(d.find_elements(*self.DAY_CELLS)) >= 28
+                )
+                or len(d.find_elements(*self.ERROR_BANNER)) > 0,
+                timeout=self.timeout,
+            )
+        else:
+            wait_until(
+                self.driver,
+                lambda d: len(d.find_elements(*self.DAY_CELLS)) >= 28
+                or len(d.find_elements(*self.ERROR_BANNER)) > 0,
+                timeout=self.timeout,
+            )
+
     def go_previous_month(self) -> str:
         before = self.current_month_label()
+        old_first = self._first_day_cell()
         self.click(self.PREV_MONTH_BTN)
         wait_until(self.driver, lambda d: self.current_month_label() != before, timeout=self.timeout)
+        self._wait_month_grid_refreshed(old_first)
         return self.current_month_label()
 
     def go_next_month(self) -> str:
         before = self.current_month_label()
+        old_first = self._first_day_cell()
         self.click(self.NEXT_MONTH_BTN)
         wait_until(self.driver, lambda d: self.current_month_label() != before, timeout=self.timeout)
+        self._wait_month_grid_refreshed(old_first)
         return self.current_month_label()
 
     def click_today(self) -> str:
+        before = self.current_month_label()
+        old_first = self._first_day_cell()
         self.click(self.TODAY_BTN)
+        if self.current_month_label() != before:
+            self._wait_month_grid_refreshed(old_first)
         return self.current_month_label()
 
     def open_log_period_modal(self) -> None:
